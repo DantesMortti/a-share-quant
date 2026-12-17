@@ -1,0 +1,53 @@
+name: Daily A-Share Auto Paper Trading
+
+on:
+  schedule:
+    # 每个交易日（周一至周五）北京时间 15:15（UTC 07:15）A股收盘后自动全盘运行
+    - cron: "15 7 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      sim_only:
+        description: "是否强制使用仿真行情（默认 false 使用 AKShare 真实行情）"
+        required: false
+        default: "false"
+
+permissions:
+  contents: write
+
+jobs:
+  run-paper-trading:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run daily full-market paper trading
+        run: |
+          if [ "${{ github.event.inputs.sim_only }}" = "true" ]; then
+            python scripts/daily_auto_run.py --sim-only
+          else
+            python scripts/daily_auto_run.py
+          fi
+
+      - name: Commit and push updated paper trading state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/paper_state.json
+          if git diff --cached --quiet; then
+            echo "No state changes to commit."
+          else
+            git commit -m "chore(paper): daily auto run $(date -u +'%Y-%m-%d')"
+            git push
+          fi

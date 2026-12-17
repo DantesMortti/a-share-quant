@@ -1,0 +1,68 @@
+import numpy as np
+import pandas as pd
+
+
+def compute_indicators(df: pd.DataFrame) -> pd.DataFrame:
+    """为日线行情 DataFrame 计算全套短线技术指标。"""
+    out = df.copy()
+    close = out["close"].astype(float)
+    high = out["high"].astype(float)
+    low = out["low"].astype(float)
+    vol = out["volume"].astype(float)
+
+    # 均线系统
+    out["ma5"] = close.rolling(5, min_periods=1).mean()
+    out["ma10"] = close.rolling(10, min_periods=1).mean()
+    out["ma20"] = close.rolling(20, min_periods=1).mean()
+    out["ma60"] = close.rolling(60, min_periods=1).mean()
+
+    # 涨跌幅
+    out["pct_change"] = close.pct_change().fillna(0.0) * 100.0
+
+    # MACD (12, 26, 9)
+    ema12 = close.ewm(span=12, adjust=False).mean()
+    ema26 = close.ewm(span=26, adjust=False).mean()
+    out["macd"] = ema12 - ema26
+    out["macd_signal"] = out["macd"].ewm(span=9, adjust=False).mean()
+    out["macd_hist"] = (out["macd"] - out["macd_signal"]) * 2.0
+
+    # RSI (6 & 14)
+    delta = close.diff()
+    gain = delta.clip(lower=0.0)
+    loss = (-delta).clip(lower=0.0)
+    for period in (6, 14):
+        avg_gain = gain.ewm(alpha=1 / period, min_periods=period, adjust=False).mean()
+        avg_loss = loss.ewm(alpha=1 / period, min_periods=period, adjust=False).mean()
+        rs = avg_gain / avg_loss.replace(0, np.nan)
+        rsi = 100.0 - (100.0 / (1.0 + rs))
+        out[f"rsi{period}"] = rsi.fillna(50.0)
+
+    # 布林带 (20, 2)
+    std20 = close.rolling(20, min_periods=5).std().fillna(0.0)
+    out["boll_mid"] = out["ma20"]
+    out["boll_upper"] = out["ma20"] + 2.0 * std20
+    out["boll_lower"] = out["ma20"] - 2.0 * std20
+
+    # 成交量均线与量比（相对于近5日均量）
+    out["vol_ma5"] = vol.rolling(5, min_periods=1).mean()
+    out["vol_ma20"] = vol.rolling(20, min_periods=1).mean()
+    prev_vol_ma5 = out["vol_ma5"].shift(1).replace(0, np.nan)
+    out["vol_ratio"] = (vol / prev_vol_ma5).fillna(1.0)
+
+    # 20日高低点（不包含当日，用于突破判断）
+    out["high20_prev"] = high.rolling(20, min_periods=5).max().shift(1)
+    out["low20_prev"] = low.rolling(20, min_periods=5).min().shift(1)
+
+    # ATR14
+    prev_close = close.shift(1)
+    tr = pd.concat(
+        [
+            high - low,
+            (high - prev_close).abs(),
+            (low - prev_close).abs(),
+        ],
+        axis=1,
+    ).max(axis=1)
+    out["atr14"] = tr.rolling(14, min_periods=1).mean()
+
+    return out
