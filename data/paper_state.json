@@ -21,7 +21,7 @@
     "total_return_pct": -0.0,
     "position_ratio_pct": 22.2,
     "last_run_date": "2026-12-17",
-    "updated_at": "2026-12-17 08:44:41",
+    "updated_at": "2026-12-17 13:40:13",
     "data_mode": "simulation_fallback",
     "scanned_count": 12
   },
@@ -75,6 +75,17 @@
     }
   ],
   "run_logs": [
+    {
+      "date": "2026-12-17",
+      "timestamp": "2026-12-17 13:40:13",
+      "data_mode": "simulation_fallback",
+      "scanned_stocks": 12,
+      "actions": [
+        "今日全盘扫描完成，无新增调仓成交"
+      ],
+      "total_equity": 299993.65,
+      "return_pct": -0.0
+    },
     {
       "date": "2026-12-17",
       "timestamp": "2026-12-17 08:44:41",
@@ -1292,7 +1303,7 @@
   "daily_reviews": [
     {
       "date": "2026-12-17",
-      "generated_at": "2026-12-17 08:44:42",
+      "generated_at": "2026-12-17 13:40:13",
       "headline": "2026-12-17 | 发酵主升期 · 积极进攻(66.4分) | 总资产 ¥299,993.65 (-0.00%)",
       "summary_metrics": {
         "total_equity": 299993.65,
