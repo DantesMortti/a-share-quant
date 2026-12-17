@@ -27,6 +27,7 @@ from app.config import (  # noqa: E402
 )
 from app.data_provider import market_data  # noqa: E402
 from app.meta_strategy import compute_adaptive_strategy_weights  # noqa: E402
+from app.notifier import NotifierManager, build_intraday_alert_markdown  # noqa: E402
 from app.strategies.registry import (  # noqa: E402
     compute_market_sentiment,
     get_strategy,
@@ -36,7 +37,7 @@ from app.strategies.registry import (  # noqa: E402
 )
 
 st.set_page_config(
-    page_title="A股短线大师量化系统 V2.0 (30W · 万0.854免5 · 0印花税)",
+    page_title="A股短线大师量化系统 V3.0 (30W · 万0.854免5 · 0印花税)",
     page_icon="📈",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -416,14 +417,14 @@ def main() -> None:
     )
 
     # ==================== 顶部概览与养家全市场情绪周期面板 ====================
-    st.title("📈 A股短线大师量化系统 V2.5")
+    st.title("📈 A股短线大师量化系统 V3.0")
     st.markdown(
         f'<div>'
         f'<span class="badge-rule">初始资金 ¥{acc["initial_cash"]:,.0f}</span>'
         f'<span class="badge-rule">万0.854免5 · 0印花税</span>'
         f'<span class="badge-hot">7大策略自适应权重 + 连亏熔断</span>'
         f'<span class="badge-rule">ATR动态风控 + 移动止盈 + 3日时间止损</span>'
-        f'<span class="badge-rule">滑点压测 + Walk-Forward 体检</span>'
+        f'<span class="badge-hot">📱 盘中预警 + 15:15战报自动推送</span>'
         f'<span class="badge-rule">最近结算: {acc.get("last_run_date") or "--"}</span>'
         f'</div>',
         unsafe_allow_html=True,
@@ -478,7 +479,7 @@ def main() -> None:
     k4.metric("累计总盈亏", f"¥{pnl:+,.2f}")
     k5.metric("持仓 / 共振买点", f"{len(state['positions'])} 只 / {sum(1 for r in resonance_ops if r['is_resonance'])} 个共振")
 
-    tab_intraday, tab_paper, tab_evolve, tab_signals, tab_kline, tab_backtest = st.tabs(
+    tab_intraday, tab_paper, tab_evolve, tab_signals, tab_kline, tab_backtest, tab_notify = st.tabs(
         [
             "🔴 盘中实时变化",
             "📊 自动模拟盘实况",
@@ -486,6 +487,7 @@ def main() -> None:
             "🔥 7策略共振 + RPS",
             "🕯️ K线与买卖点",
             "🏆 滑点回测 & 防过拟合",
+            "📱 手机推送中心",
         ]
     )
 
@@ -984,6 +986,107 @@ def main() -> None:
             st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
         elif not wf_data:
             st.info("点击上方按钮运行 7 策略真实滑点回测对比，或执行样本外 Walk-Forward 防过拟合体检。")
+
+    # ==================== Tab 7: V3.0 手机端全渠道实时推送中心 ====================
+    with tab_notify:
+        st.subheader("📱 V3.0 手机端全渠道实时推送中心")
+        st.caption(
+            "支持 **Server酱(个人微信) / 企业微信 / 飞书 / 钉钉 / Telegram** 五大免费渠道。"
+            "配置到 GitHub Secrets 后，每个交易日 **10:30（早盘预警）/ 14:35（尾盘调仓）/ 15:15（盘后AI复盘战报）** 自动发到你手机！"
+        )
+
+        # 读取 Streamlit Secrets 或环境变量中已配置的渠道
+        secret_overrides: Dict[str, str] = {}
+        for k in (
+            "WECHAT_WORK_WEBHOOK",
+            "SERVERCHAN_SENDKEY",
+            "FEISHU_WEBHOOK",
+            "DINGTALK_WEBHOOK",
+            "TELEGRAM_BOT_TOKEN",
+            "TELEGRAM_CHAT_ID",
+        ):
+            try:
+                if k in st.secrets:
+                    secret_overrides[k] = str(st.secrets[k])
+            except Exception:
+                pass
+
+        base_notifier = NotifierManager(overrides=secret_overrides)
+        active_channels = base_notifier.configured_channels()
+
+        if active_channels:
+            st.success(f"✅ 当前云端/本地环境已激活推送渠道：**{' / '.join(active_channels)}**")
+        else:
+            st.info("💡 当前尚未在环境变量 / Streamlit Secrets 中配置推送密钥，可在下方临时填入任意一个渠道立即测试！")
+
+        col_cfg, col_guide = st.columns([1.2, 1.0])
+        with col_cfg:
+            st.markdown("#### 🔧 在线一键测试推送（临时填写，不落盘保存）")
+            in_sc = st.text_input("Server酱 SendKey（个人微信最简推荐）", type="password", placeholder="SCTxxxxxxxxxxxxxxxx")
+            in_wx = st.text_input("企业微信机器人 Webhook", type="password", placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...")
+            in_fs = st.text_input("飞书机器人 Webhook", type="password", placeholder="https://open.feishu.cn/open-apis/bot/v2/hook/...")
+            in_dd = st.text_input("钉钉机器人 Webhook", type="password", placeholder="https://oapi.dingtalk.com/robot/send?access_token=...")
+            c_tg1, c_tg2 = st.columns(2)
+            in_tg_tok = c_tg1.text_input("Telegram Bot Token", type="password", placeholder="123456:ABC...")
+            in_tg_cid = c_tg2.text_input("Telegram Chat ID", placeholder="例如 987654321")
+
+            merged_overrides = dict(secret_overrides)
+            for k, v in [
+                ("SERVERCHAN_SENDKEY", in_sc),
+                ("WECHAT_WORK_WEBHOOK", in_wx),
+                ("FEISHU_WEBHOOK", in_fs),
+                ("DINGTALK_WEBHOOK", in_dd),
+                ("TELEGRAM_BOT_TOKEN", in_tg_tok),
+                ("TELEGRAM_CHAT_ID", in_tg_cid),
+            ]:
+                if v and v.strip():
+                    merged_overrides[k] = v.strip()
+
+            b_p1, b_p2 = st.columns(2)
+            with b_p1:
+                if st.button("📨 发送今日AI复盘战报到手机", type="primary", use_container_width=True):
+                    nm = NotifierManager(overrides=merged_overrides)
+                    if not nm.configured_channels():
+                        st.error("请先在上方填写至少一个推送密钥/Webhook！")
+                    else:
+                        reviews = state.get("daily_reviews", [])
+                        body = reviews[0]["markdown"] if reviews else "暂无复盘战报，这是一条来自 V3.0 的连通性测试消息。"
+                        title = f"📈 A股短线盘后复盘 | {acc.get('last_run_date', '')} ({acc.get('total_return_pct', 0):+.2f}%)"
+                        res = nm.send_markdown(title, body)
+                        if res["success_count"] > 0:
+                            st.success(f"推送成功 ({res['success_count']}/{res['sent_count']})！请查看你的手机。")
+                        else:
+                            st.error(f"推送失败：{res['results']}")
+            with b_p2:
+                if st.button("🚨 发送当前盘中预警/共振雷达", use_container_width=True):
+                    nm = NotifierManager(overrides=merged_overrides)
+                    if not nm.configured_channels():
+                        st.error("请先在上方填写至少一个推送密钥/Webhook！")
+                    else:
+                        alert_md = build_intraday_alert_markdown(state, session_label="手动即时预警") or (
+                            f"当前情绪温度 `{sentiment['temperature']}分 ({sentiment['phase_name']})`，"
+                            f"30万模拟盘总资产 `¥{acc['total_equity']:,.2f}`，暂无止损告警。"
+                        )
+                        res = nm.send_markdown("🚨 A股短线即时盘中预警", alert_md)
+                        if res["success_count"] > 0:
+                            st.success(f"预警推送成功 ({res['success_count']}/{res['sent_count']})！")
+                        else:
+                            st.error(f"推送失败：{res['results']}")
+
+        with col_guide:
+            st.markdown("#### 📖 30秒开启 GitHub 每日全自动手机推送")
+            st.markdown(
+                """
+                1. 打开你的 GitHub 仓库 → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**。
+                2. 按你常用的手机软件，**任选以下 1 个密钥** 添加即可：
+                   - **个人微信（最推荐）**：去 [sct.ftqq.com](https://sct.ftqq.com/) 微信扫码拿 SendKey，Secret 名称填 `SERVERCHAN_SENDKEY`。
+                   - **企业微信（微信直收）**：建群加机器人拿 Webhook，名称填 `WECHAT_WORK_WEBHOOK`。
+                   - **飞书**：群设置添加自定义机器人，名称填 `FEISHU_WEBHOOK`。
+                   - **钉钉**：群设置添加自定义机器人（关键词填 `A股`），名称填 `DINGTALK_WEBHOOK`。
+                   - **Telegram**：添加 `TELEGRAM_BOT_TOKEN` 和 `TELEGRAM_CHAT_ID`。
+                3. 保存后，进入仓库 **Actions** → **Daily A-Share Auto Paper Trading** → 点击 **Run workflow** 即可立即在手机上收到首份战报！
+                """
+            )
 
 
 if __name__ == "__main__":

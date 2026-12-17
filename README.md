@@ -1,60 +1,43 @@
-# A股短线量化交易与每日全盘自动模拟盘 (`a_share_quant`)
+# A股短线大师量化系统 V3.0 (`a_share_quant`)
 
-专为 **A 股短线量化研究、每日自动全盘模拟盘** 与 **GitHub + Streamlit Community Cloud (`share.streamlit.io`) 一键云端部署** 打造。
+集 **7 大短线量化策略、养家全市场情绪周期、主线板块共振、ATR/移动追踪止盈/时间止损、策略自适应权重与连亏熔断、样本外 Walk-Forward 防过拟合体检、每日 AI 复盘战报** 与 **5 大渠道手机实时推送** 于一体的 A 股短线量化交易与自动模拟盘平台。
 
-## 核心配置
+## 核心实盘级配置
 - **初始资金**：`¥300,000`（30万）
-- **交易税费**：佣金 **万 0.854（免 5）** + 过户费万 0.1（双边）+ 卖出印花税万 5
+- **交易费率**：双边佣金 **万 0.854（免 5）** + 过户费万 0.1，**卖出 0 印花税**
 - **A 股规则**：严格 **T+1 交收**、**100 股一手**、主板 ±10% / 创业板科创板 ±20% 涨跌停拦截
-- **每日全盘自动运行**：通过 GitHub Actions 在每个交易日 **北京时间 15:15**（A股收盘后）自动扫描全市场活跃股 + 核心观察池，执行止损/止盈/买卖调仓，并将最新净值与持仓写回 `data/paper_state.json`，`share.streamlit.io` 实时同步展示。
-
-## 内置三大短线量化策略
-1. **趋势量价突破 (`volume_breakout`)**：多头排列下放量（量比 ≥ 1.5）突破前20日高点 + MACD 多头。
-2. **均线动量回踩 (`ma_pullback`)**：上升趋势缩量回踩 MA10 守住 MA20 后企稳转阳，RSI14 处于 40~66。
-3. **RSI 超跌均值回归 (`rsi_reversion`)**：RSI6 ≤ 28 或 RSI14 ≤ 34 且触及布林下轨止跌，反抽中轨止盈。
-
----
-
-## 一键部署到 GitHub + `https://share.streamlit.io/`
-
-### 第 1 步：推送到 GitHub
-在 GitHub 新建一个仓库（例如 `a-share-quant`），然后在本地 `a_share_quant` 目录执行：
-```powershell
-git branch -M main
-git remote add origin https://github.com/<你的用户名>/a-share-quant.git
-git push -u origin main
-```
-
-### 第 2 步：在 `https://share.streamlit.io/` 上线
-1. 登录 [https://share.streamlit.io/](https://share.streamlit.io/)，点击 **Create app** -> **Yup, I have an app**。
-2. 选择你的仓库 `a-share-quant`，分支选 `main`，**Main file path** 填写：
-   ```
-   streamlit_app.py
-   ```
-3. 点击 **Deploy!**，等待约 1~2 分钟即可在线访问你的 30 万模拟盘看板！
-
-### 第 3 步：确认每日自动运行（GitHub Actions）
-- 仓库已内置 `.github/workflows/daily_paper_trade.yml`。
-- 进入 GitHub 仓库的 **Actions** 页面，确认开启 Workflows，即可在每个交易日 15:15 自动全盘跑模拟盘并更新数据；也可以随时点击 **Run workflow** 手动触发一次。
+- **大师级四维风控**：
+  - `ATR 动态止损` + `风险平价仓位`（单笔最大止损 ≤ 总资金 1.8%）
+  - 浮盈 **+6%** 上移止损至保本线；浮盈 **+10%** 启动 **移动追踪止盈（回撤 3.8% / 破 MA5）**
+  - 持有满 **3 个交易日** 横盘滞涨自动触发 **时间止损换股**
+- **7 大短线量化策略**：米勒维尼 VCP 突破、趋势量价突破、龙头强势二波、均线动量回踩、MACD 水上金叉、布林缩口变盘突破、RSI 超跌均值回归（支持 **欧奈尔 RPS 相对强度 + 主线板块共振 + 自适应动态权重与连亏熔断**）。
 
 ---
 
-## 本地运行
+## GitHub Actions 每日 3 时段全自动巡航 + 手机推送
 
-### 启动 Streamlit 云端同款看板
+仓库内置 `.github/workflows/daily_paper_trade.yml`，每个交易日（周一至周五）自动执行：
+- **10:30（北京时间）**：早盘巡航 + 止损/高分共振预警推送
+- **14:35（北京时间）**：尾盘黄金窗口自动调仓 + 成交通知推送
+- **15:15（北京时间）**：盘后最终结算 + 推送完整《每日盘后 AI 复盘战报》并更新 `data/paper_state.json`
+
+### 30 秒配置手机实时推送（任选 1 个渠道）
+打开 GitHub 仓库 → **Settings → Secrets and variables → Actions → New repository secret**：
+- **个人微信（Server酱，最简）**：`SERVERCHAN_SENDKEY`（在 [sct.ftqq.com](https://sct.ftqq.com/) 微信扫码获取）
+- **企业微信机器人**：`WECHAT_WORK_WEBHOOK`
+- **飞书机器人**：`FEISHU_WEBHOOK`
+- **钉钉机器人**：`DINGTALK_WEBHOOK`（安全设置关键词填 `A股`）
+- **Telegram**：`TELEGRAM_BOT_TOKEN` 与 `TELEGRAM_CHAT_ID`
+
+---
+
+## 本地运行与测试
 ```powershell
+# 启动 Streamlit V3.0 看板
 cd a_share_quant
 .\backend\.venv\Scripts\streamlit.exe run streamlit_app.py
-```
 
-### 启动本地 FastAPI + React 专业交易终端
-```powershell
-cd a_share_quant
-.\start.ps1
-```
-
-### 手动执行一次每日全盘自动模拟盘
-```powershell
-cd a_share_quant
-.\backend\.venv\Scripts\python.exe scripts\daily_auto_run.py
+# 运行全量单元测试
+cd a_share_quant\backend
+.\.venv\Scripts\pytest.exe -v
 ```

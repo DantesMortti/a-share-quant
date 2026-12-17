@@ -2,12 +2,12 @@ name: Daily A-Share Auto Paper Trading
 
 on:
   schedule:
-    # 盘中+盘后全自动巡航（周一至周五）：
-    # 1) 北京时间 10:30 (UTC 02:30) 早盘活跃扫描
+    # 盘中+盘后全自动巡航与手机推送（周一至周五）：
+    # 1) 北京时间 10:30 (UTC 02:30) 早盘活跃扫描 + 异动预警推送
     - cron: "30 2 * * 1-5"
-    # 2) 北京时间 14:35 (UTC 06:35) 尾盘黄金窗口自动调仓
+    # 2) 北京时间 14:35 (UTC 06:35) 尾盘黄金窗口自动调仓 + 成交通知推送
     - cron: "35 6 * * 1-5"
-    # 3) 北京时间 15:15 (UTC 07:15) 盘后最终结算与净值归档
+    # 3) 北京时间 15:15 (UTC 07:15) 盘后最终结算 + 每日AI复盘战报推送
     - cron: "15 7 * * 1-5"
   workflow_dispatch:
     inputs:
@@ -15,6 +15,10 @@ on:
         description: "是否强制使用仿真行情（默认 false 使用 AKShare 真实行情）"
         required: false
         default: "false"
+      session:
+        description: "推送模式：auto / morning / tail / close（手动测试推荐选 close 发送完整战报）"
+        required: false
+        default: "close"
 
 permissions:
   contents: write
@@ -37,12 +41,20 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run full-market smart paper trading
+      - name: Run full-market smart paper trading & push mobile notifications
+        env:
+          WECHAT_WORK_WEBHOOK: ${{ secrets.WECHAT_WORK_WEBHOOK }}
+          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
+          DINGTALK_WEBHOOK: ${{ secrets.DINGTALK_WEBHOOK }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
+          SESSION_ARG="${{ github.event.inputs.session || 'auto' }}"
           if [ "${{ github.event.inputs.sim_only }}" = "true" ]; then
-            python scripts/daily_auto_run.py --sim-only
+            python scripts/daily_auto_run.py --sim-only --notify --session "$SESSION_ARG"
           else
-            python scripts/daily_auto_run.py
+            python scripts/daily_auto_run.py --notify --session "$SESSION_ARG"
           fi
 
       - name: Commit and push updated paper trading state

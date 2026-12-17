@@ -133,6 +133,55 @@ def test_v25_meta_strategy_walk_forward_and_daily_review():
     assert review["summary_metrics"]["total_equity"] == 302_500.0
 
 
+def test_v30_mobile_notifier_and_intraday_alert(monkeypatch):
+    from app import notifier as notifier_mod
+    from app.notifier import NotifierManager, build_intraday_alert_markdown
+
+    calls = []
+
+    def fake_post_json(url, payload, timeout=10):
+        calls.append(("json", url, payload))
+        return True, "ok"
+
+    def fake_post_form(url, params, timeout=10):
+        calls.append(("form", url, params))
+        return True, "ok"
+
+    monkeypatch.setattr(notifier_mod, "_post_json", fake_post_json)
+    monkeypatch.setattr(notifier_mod, "_post_form", fake_post_form)
+
+    nm = NotifierManager(
+        overrides={
+            "WECHAT_WORK_WEBHOOK": "https://example.com/wx",
+            "SERVERCHAN_SENDKEY": "SCT_TEST_KEY",
+            "FEISHU_WEBHOOK": "https://example.com/fs",
+            "DINGTALK_WEBHOOK": "https://example.com/dd",
+            "TELEGRAM_BOT_TOKEN": "123:ABC",
+            "TELEGRAM_CHAT_ID": "999",
+        }
+    )
+    assert len(nm.configured_channels()) == 5
+
+    res = nm.send_markdown("V3.0 测试战报", "测试内容 **加粗**")
+    assert res["sent_count"] == 5
+    assert res["success_count"] == 5
+    assert len(calls) == 5
+
+    # 测试盘中止损预警消息构建
+    fake_state = {
+        "account": {"last_run_date": "2026-12-17", "total_equity": 298000.0, "total_return_pct": -0.67},
+        "sentiment": {"temperature": 62.0, "phase_name": "发酵主升期", "limit_up_count": 68, "limit_down_count": 4},
+        "positions": [
+            {"symbol": "300059", "name": "东方财富", "last_price": 23.10, "stop_loss": 23.00, "take_profit": 28.00, "risk_stage": "正常风控"}
+        ],
+        "run_logs": [{"actions": ["今日无成交"]}],
+        "resonance_opportunities": [],
+    }
+    alert_md = build_intraday_alert_markdown(fake_state, session_label="早盘10:30巡航")
+    assert alert_md is not None
+    assert "逼近止损线" in alert_md
+
+
 def test_paper_trading_t_plus_1_and_lot_size():
     # 非100股整数倍买入应拒绝
     with pytest.raises(ValueError, match="100"):
