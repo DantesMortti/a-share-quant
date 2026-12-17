@@ -37,11 +37,20 @@ def compute_indicators(df: pd.DataFrame) -> pd.DataFrame:
         rsi = 100.0 - (100.0 / (1.0 + rs))
         out[f"rsi{period}"] = rsi.fillna(50.0)
 
-    # 布林带 (20, 2)
+    # 布林带 (20, 2) 与带宽（用于缩口变盘突破）
     std20 = close.rolling(20, min_periods=5).std().fillna(0.0)
     out["boll_mid"] = out["ma20"]
     out["boll_upper"] = out["ma20"] + 2.0 * std20
     out["boll_lower"] = out["ma20"] - 2.0 * std20
+    out["boll_width"] = ((out["boll_upper"] - out["boll_lower"]) / out["boll_mid"].replace(0, np.nan)).fillna(0.0)
+    out["boll_width_q25"] = out["boll_width"].rolling(25, min_periods=10).quantile(0.30).shift(1)
+
+    # MACD 前一日值（用于精准识别金叉/死叉）
+    out["macd_prev"] = out["macd"].shift(1).fillna(0.0)
+    out["macd_signal_prev"] = out["macd_signal"].shift(1).fillna(0.0)
+
+    # 近10日最大单日涨幅（不含当日，识别强势涨停/大阳基因）
+    out["max_pct_10d"] = out["pct_change"].rolling(10, min_periods=3).max().shift(1).fillna(0.0)
 
     # 成交量均线与量比（相对于近5日均量）
     out["vol_ma5"] = vol.rolling(5, min_periods=1).mean()

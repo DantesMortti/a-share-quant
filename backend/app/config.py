@@ -10,7 +10,7 @@ DB_PATH = DATA_DIR / "paper_trading.db"
 INITIAL_CASH = 300_000.0          # 模拟盘默认初始资金 30万
 COMMISSION_RATE = 0.0000854       # 佣金万0.854
 MIN_COMMISSION = 0.0              # 免5（无最低5元佣金限制）
-STAMP_TAX_RATE = 0.0005           # 印花税万5（仅卖出收取，2023年8月起减半征收）
+STAMP_TAX_RATE = 0.0              # 卖出免印花税（按用户要求设为 0）
 TRANSFER_FEE_RATE = 0.00001       # 过户费万0.1（双边）
 LOT_SIZE = 100                    # A股最小买入单位：1手 = 100股
 

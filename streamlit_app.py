@@ -1,5 +1,7 @@
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Any, Dict, List, Optional
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -24,10 +26,16 @@ from app.config import (  # noqa: E402
     TRANSFER_FEE_RATE,
 )
 from app.data_provider import market_data  # noqa: E402
-from app.strategies.registry import get_strategy, list_strategies, scan_signals  # noqa: E402
+from app.strategies.registry import (  # noqa: E402
+    compute_market_sentiment,
+    get_strategy,
+    list_strategies,
+    scan_resonance_opportunities,
+    scan_signals,
+)
 
 st.set_page_config(
-    page_title="A股短线量化自动模拟盘 (30W · 万0.854免5)",
+    page_title="A股短线量化智能模拟盘 (30W · 万0.854免5 · 0印花税)",
     page_icon="📈",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -36,22 +44,35 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-    .block-container { padding-top: 1.2rem; padding-bottom: 2rem; }
-    .metric-card {
-        background: #111827;
-        border: 1px solid #223047;
-        border-radius: 10px;
-        padding: 12px 16px;
-    }
+    .block-container { padding-top: 1.0rem; padding-bottom: 2rem; }
     .badge-rule {
         display: inline-block;
         padding: 3px 10px;
         border-radius: 999px;
-        background: rgba(59, 130, 246, 0.15);
+        background: rgba(59, 130, 246, 0.14);
+        border: 1px solid rgba(59, 130, 246, 0.25);
         color: #93c5fd;
         font-size: 12px;
         margin-right: 6px;
         margin-bottom: 4px;
+    }
+    .badge-hot {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: rgba(239, 68, 68, 0.16);
+        border: 1px solid rgba(239, 68, 68, 0.35);
+        color: #fca5a5;
+        font-size: 12px;
+        margin-right: 6px;
+        margin-bottom: 4px;
+    }
+    .ai-box {
+        background: linear-gradient(135deg, rgba(17,24,39,0.95), rgba(30,41,59,0.75));
+        border: 1px solid #2a3a56;
+        border-radius: 12px;
+        padding: 14px 18px;
+        margin-bottom: 12px;
     }
     </style>
     """,
@@ -59,18 +80,61 @@ st.markdown(
 )
 
 
-def _init_if_needed() -> dict:
+def _beijing_now() -> datetime:
+    return datetime.now(timezone(timedelta(hours=8)))
+
+
+# ==================== 高速缓存层（确保切换丝滑无卡顿） ====================
+
+@st.cache_data(ttl=300, show_spinner=False)
+def cached_kline(symbol: str, strategy_id: str, days: int, mode_key: str, step_key: int):
+    meta = market_data.get_stock_meta(symbol)
+    df, source = market_data.get_daily_bars(symbol, days=days)
+    strat = get_strategy(strategy_id)
+    markers = strat.generate_history_markers(symbol, meta["name"], df)
+    return meta, df, source, markers
+
+
+@st.cache_data(ttl=120, show_spinner=False)
+def cached_signals_and_sentiment(mode_key: str, step_key: int):
+    sentiment = compute_market_sentiment()
+    resonance = scan_resonance_opportunities()
+    all_sigs = scan_signals()
+    return sentiment, resonance, all_sigs
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def cached_compare_backtest(
+    days: int, initial_cash: float, stop_loss_pct: float, take_profit_pct: float, max_positions: int, mode_key: str
+):
+    return compare_all_strategies(
+        days=days,
+        initial_cash=initial_cash,
+        stop_loss_pct=stop_loss_pct,
+        take_profit_pct=take_profit_pct,
+        max_positions=max_positions,
+    )
+
+
+def _init_and_auto_check(auto_post_close: bool) -> dict:
     state = load_paper_state()
-    if not state["account"].get("last_run_date"):
+    bj = _beijing_now()
+    today_str = bj.strftime("%Y-%m-%d")
+    last_run = state["account"].get("last_run_date", "")
+
+    if not last_run:
         state = run_daily_auto_session(use_full_market=False)
+    elif auto_post_close and bj.weekday() < 5 and (bj.hour > 15 or (bj.hour == 15 and bj.minute >= 5)):
+        if last_run < today_str and not st.session_state.get(f"auto_ran_{today_str}"):
+            st.session_state[f"auto_ran_{today_str}"] = True
+            with st.spinner("检测到今日已收盘且尚未结算，正在自动执行盘后全盘模拟调仓..."):
+                state = run_daily_auto_session(use_full_market=True)
+            st.toast(f"已完成 {today_str} 盘后自动结算！", icon="✅")
     return state
 
 
 def render_kline_plotly(symbol: str, strategy_id: str, days: int = 120) -> go.Figure:
-    meta = market_data.get_stock_meta(symbol)
-    df, _ = market_data.get_daily_bars(symbol, days=days)
-    strat = get_strategy(strategy_id)
-    markers = strat.generate_history_markers(symbol, meta["name"], df)
+    meta, df, _, markers = cached_kline(symbol, strategy_id, days, market_data.mode, market_data.sim_step_count)
 
     fig = make_subplots(
         rows=2,
@@ -80,7 +144,6 @@ def render_kline_plotly(symbol: str, strategy_id: str, days: int = 120) -> go.Fi
         row_heights=[0.74, 0.26],
     )
 
-    # A股红涨绿跌蜡烛图
     fig.add_trace(
         go.Candlestick(
             x=df["date"],
@@ -92,7 +155,7 @@ def render_kline_plotly(symbol: str, strategy_id: str, days: int = 120) -> go.Fi
             increasing_fillcolor="#ef4444",
             decreasing_line_color="#22c55e",
             decreasing_fillcolor="#22c55e",
-            name="K线",
+            name=f"{meta['name']} K线",
         ),
         row=1,
         col=1,
@@ -115,7 +178,6 @@ def render_kline_plotly(symbol: str, strategy_id: str, days: int = 120) -> go.Fi
             col=1,
         )
 
-    # 策略历史买卖点标记
     buy_m = [m for m in markers if m["action"] == "BUY"]
     sell_m = [m for m in markers if m["action"] == "SELL"]
     if buy_m:
@@ -149,7 +211,6 @@ def render_kline_plotly(symbol: str, strategy_id: str, days: int = 120) -> go.Fi
             col=1,
         )
 
-    # 成交量
     vol_colors = [
         "rgba(239,68,68,0.55)" if c >= o else "rgba(34,197,94,0.55)"
         for c, o in zip(df["close"], df["open"])
@@ -164,7 +225,7 @@ def render_kline_plotly(symbol: str, strategy_id: str, days: int = 120) -> go.Fi
         template="plotly_dark",
         paper_bgcolor="#111827",
         plot_bgcolor="#111827",
-        height=520,
+        height=500,
         margin=dict(l=12, r=12, t=24, b=12),
         xaxis_rangeslider_visible=False,
         legend=dict(orientation="h", yanchor="bottom", y=1.01, xanchor="left", x=0),
@@ -173,77 +234,189 @@ def render_kline_plotly(symbol: str, strategy_id: str, days: int = 120) -> go.Fi
     return fig
 
 
+def render_intraday_minute_chart(symbol: str, name: str) -> go.Figure:
+    min_df, src = market_data.get_intraday_minute_bars(symbol)
+    fig = make_subplots(
+        rows=2,
+        cols=1,
+        shared_xaxes=True,
+        vertical_spacing=0.05,
+        row_heights=[0.72, 0.28],
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=min_df["time"],
+            y=min_df["price"],
+            mode="lines",
+            line=dict(color="#ef4444", width=1.8),
+            fill="tozeroy",
+            fillcolor="rgba(239,68,68,0.10)",
+            name="分时现价",
+        ),
+        row=1,
+        col=1,
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=min_df["time"],
+            y=min_df["vwap"],
+            mode="lines",
+            line=dict(color="#f59e0b", width=1.4, dash="dot"),
+            name="分时均价(VWAP)",
+        ),
+        row=1,
+        col=1,
+    )
+    fig.add_trace(
+        go.Bar(
+            x=min_df["time"],
+            y=min_df["volume"],
+            marker_color="rgba(56,189,248,0.45)",
+            name="分钟成交量",
+        ),
+        row=2,
+        col=1,
+    )
+    src_tag = "AKShare 实时分时" if src == "akshare_min" else "拟真分时推演"
+    fig.update_layout(
+        title=f"{name} ({symbol}) 盘中分时走势 & 均价线 [{src_tag}]",
+        template="plotly_dark",
+        paper_bgcolor="#111827",
+        plot_bgcolor="#111827",
+        height=390,
+        margin=dict(l=12, r=12, t=38, b=12),
+        legend=dict(orientation="h", yanchor="bottom", y=1.01, xanchor="right", x=1),
+    )
+    fig.update_xaxes(type="category", nticks=9)
+    return fig
+
+
+def _build_position_alerts(positions: List[Dict[str, Any]], quote_map: Dict[str, Dict[str, Any]]) -> List[str]:
+    alerts: List[str] = []
+    for pos in positions:
+        sym = pos["symbol"]
+        q = quote_map.get(sym)
+        price = float(q["price"]) if q else float(pos["last_price"])
+        sl = pos.get("stop_loss")
+        tp = pos.get("take_profit")
+        if sl and price <= float(sl) * 1.012:
+            alerts.append(f"⚠️ **{pos['name']}({sym})** 现价 `¥{price:.2f}` 已逼近/触及止损线 `¥{sl:.2f}`，注意严格执行止损！")
+        elif tp and price >= float(tp) * 0.985:
+            alerts.append(f"🎯 **{pos['name']}({sym})** 现价 `¥{price:.2f}` 已接近/达到止盈目标 `¥{tp:.2f}`，可分批锁定利润！")
+    return alerts
+
+
 def main() -> None:
     strategies = list_strategies()
     strat_map = {s.id: s for s in strategies}
 
-    # 侧边栏控制
+    # ==================== 侧边栏 ====================
     with st.sidebar:
-        st.title("⚙️ 模拟盘控制台")
+        st.title("⚙️ 智能模拟盘控制台")
         prefer_live = st.toggle("优先 AKShare 实时A股行情", value=True)
         if market_data.prefer_live != prefer_live:
             market_data.set_mode(prefer_live=prefer_live)
+            st.cache_data.clear()
+
+        auto_post_close = st.toggle("盘后打开自动补跑收盘结算", value=True)
+        refresh_sec = st.selectbox(
+            "盘中看板自动刷新频率",
+            options=[0, 30, 60],
+            index=1,
+            format_func=lambda x: "手动刷新" if x == 0 else f"每 {x} 秒局部无闪烁刷新",
+        )
 
         st.markdown("---")
-        st.subheader("🤖 每日全盘自动运行")
+        st.subheader("🤖 6策略智能调仓")
         strat_choice = st.selectbox(
-            "自动调仓策略",
+            "自动调仓模式",
             options=["ALL"] + [s.id for s in strategies],
-            format_func=lambda x: "三策略融合择优（推荐）" if x == "ALL" else strat_map[x].name,
+            format_func=lambda x: "🔥 6策略共振 + 情绪风控（推荐）" if x == "ALL" else strat_map[x].name,
         )
         use_full_market = st.checkbox("启用全盘活跃股扫描 (AKShare)", value=True)
 
-        col_a, col_b = st.columns(2)
-        with col_a:
+        c_run, c_next = st.columns(2)
+        with c_run:
             if st.button("▶ 立即跑今日", use_container_width=True, type="primary"):
-                with st.spinner("正在扫描全盘并执行自动调仓..."):
+                with st.spinner("正在扫描全盘6大策略并执行智能调仓..."):
                     run_daily_auto_session(
                         strategy_id=None if strat_choice == "ALL" else strat_choice,
                         use_full_market=use_full_market,
                         advance_if_same_day=False,
                     )
-                st.success("今日模拟盘已运行完成")
+                    st.cache_data.clear()
+                st.toast("今日模拟盘调仓完成！", icon="✅")
                 st.rerun()
-        with col_b:
+        with c_next:
             if st.button("⏩ 推演次日(T+1)", use_container_width=True):
-                with st.spinner("正在推进下一模拟交易日并解冻T+1..."):
+                with st.spinner("推进下一模拟交易日并解冻T+1..."):
                     run_daily_auto_session(
                         strategy_id=None if strat_choice == "ALL" else strat_choice,
                         use_full_market=False,
                         advance_if_same_day=True,
                     )
-                st.success("已推进下一交易日")
+                    st.cache_data.clear()
+                st.toast("已推进下一交易日并解冻 T+1！", icon="⏩")
                 st.rerun()
 
         if st.button("🔄 重置为 30万初始资金", use_container_width=True):
             reset_auto_paper_state(INITIAL_CASH)
-            st.warning("已重置模拟盘账户为 ¥300,000")
+            st.cache_data.clear()
+            st.toast("模拟盘已重置为 ¥300,000", icon="🔄")
             st.rerun()
 
         st.markdown("---")
         st.caption(
-            f"**当前交易费率模型**\n\n"
+            f"**实盘级交易参数**\n\n"
             f"- 初始资金：`¥{INITIAL_CASH:,.0f}`\n"
             f"- 佣金率：`万{COMMISSION_RATE * 10000:.3f}`（**免5**，最低 `¥{MIN_COMMISSION:.0f}`）\n"
             f"- 过户费：`万{TRANSFER_FEE_RATE * 10000:.1f}`（双边）\n"
-            f"- 印花税：`万{STAMP_TAX_RATE * 10000:.1f}`（仅卖出）\n"
-            f"- 交收规则：`A股 T+1 / 100股一手 / 涨跌停拦截`"
+            f"- 卖出印花税：**`{STAMP_TAX_RATE * 10000:.0f}`（免印花税）**\n"
+            f"- 云端定时：`GitHub Actions` 每个交易日 **10:30 / 14:35 / 15:15** 自动运行"
         )
 
-    state = _init_if_needed()
+    state = _init_and_auto_check(auto_post_close=auto_post_close)
     acc = state["account"]
+    sentiment, resonance_ops, all_signals = cached_signals_and_sentiment(
+        market_data.mode, market_data.sim_step_count
+    )
 
-    # 顶部标题与规则徽章
-    st.title("📈 A股短线量化 · 每日全盘自动模拟盘")
+    # ==================== 顶部概览与智能情绪条 ====================
+    st.title("📈 A股短线量化 · 盘中监控 & 自动模拟盘")
     st.markdown(
         f"""
         <div>
             <span class="badge-rule">初始资金 ¥{acc['initial_cash']:,.0f}</span>
             <span class="badge-rule">佣金万0.854 · 免5</span>
-            <span class="badge-rule">卖出印花税万5</span>
-            <span class="badge-rule">A股 T+1 严格交收</span>
-            <span class="badge-rule">最近自动运行: {acc.get('last_run_date') or '--'}</span>
-            <span class="badge-rule">数据源: {'AKShare 实时A股' if acc.get('data_mode') == 'akshare_live' else '高拟真A股引擎'}</span>
+            <span class="badge-hot">卖出 0 印花税</span>
+            <span class="badge-rule">6大短线策略共振</span>
+            <span class="badge-rule">云端定时: 10:30 / 14:35 / 15:15</span>
+            <span class="badge-rule">最近结算: {acc.get('last_run_date') or '--'}</span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    # 智能市场温度与策略建议卡片
+    st.markdown(
+        f"""
+        <div class="ai-box">
+            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;align-items:center;">
+                <div>
+                    <span style="font-size:13px;color:#94a3b8;">🧠 智能市场情绪温度计</span>
+                    <div style="font-size:18px;font-weight:700;color:#f8fafc;margin-top:2px;">
+                        {sentiment['temperature']} 分 · {sentiment['regime']}
+                    </div>
+                </div>
+                <div style="font-size:12px;color:#cbd5e1;">
+                    上涨占比 <b>{sentiment['up_ratio_pct']}%</b> ({sentiment['up_count']}/{sentiment['total_count']}) ·
+                    站上MA20 <b>{sentiment['above_ma20_pct']}%</b> ·
+                    建议仓位上限 <b>{sentiment['suggested_position_cap_pct']}%</b> (≤{sentiment['suggested_max_positions']}只)
+                </div>
+            </div>
+            <div style="font-size:12px;color:#93c5fd;margin-top:6px;">
+                💡 AI 操盘建议：{sentiment['advice']}
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -257,17 +430,119 @@ def main() -> None:
     k2.metric("可用资金", f"¥{acc['cash']:,.2f}")
     k3.metric("持仓市值", f"¥{acc['market_value']:,.2f}", f"仓位 {acc.get('position_ratio_pct', 0):.1f}%")
     k4.metric("累计总盈亏", f"¥{pnl:+,.2f}")
-    k5.metric("当前持股 / 累计成交", f"{len(state['positions'])} 只 / {len(state['trades'])} 笔")
+    k5.metric("持仓 / 共振买点", f"{len(state['positions'])} 只 / {sum(1 for r in resonance_ops if r['is_resonance'])} 个共振")
 
-    tab_paper, tab_kline, tab_signals, tab_backtest = st.tabs(
-        ["📊 每日自动模拟盘实况", "🕯️ K线与买卖点分析", "⚡ 多策略信号扫描台", "🏆 三策略历史回测对比"]
+    tab_intraday, tab_paper, tab_signals, tab_kline, tab_backtest = st.tabs(
+        [
+            "🔴 盘中实时变化",
+            "📊 自动模拟盘实况",
+            "🔥 6策略共振选股台",
+            "🕯️ K线与买卖点",
+            "🏆 6策略回测对比",
+        ]
     )
 
-    # Tab 1: 每日自动模拟盘实况
+    # ==================== Tab 1: 盘中实时变化（局部自动刷新，丝滑不卡顿） ====================
+    with tab_intraday:
+        run_every_val: Optional[int] = refresh_sec if refresh_sec > 0 else None
+
+        @st.fragment(run_every=run_every_val)
+        def intraday_live_fragment() -> None:
+            watch_syms = [w["symbol"] for w in DEFAULT_WATCHLIST]
+            for p in state["positions"]:
+                if p["symbol"] not in watch_syms:
+                    watch_syms.append(p["symbol"])
+
+            snap = market_data.get_intraday_quotes(watch_syms)
+            quotes = snap["quotes"]
+            quote_map = {q["symbol"]: q for q in quotes}
+
+            h1, h2 = st.columns([3, 1])
+            with h1:
+                status_txt = "🟢 A股交易时段实时推送中" if snap["is_trading_time"] else "🌙 当前非交易时段（显示最新盘口/拟真脉冲）"
+                src_txt = "AKShare 实时盘口" if snap["source"] == "akshare_realtime" else "拟真盘中引擎"
+                st.caption(f"{status_txt} | 数据源: **{src_txt}** | 更新时间: `{snap['timestamp']}`")
+            with h2:
+                if st.button("🔄 立即刷新盘口", use_container_width=True):
+                    st.rerun(scope="fragment")
+
+            # 智能持仓盘中预警
+            alerts = _build_position_alerts(state["positions"], quote_map)
+            for al in alerts:
+                st.warning(al)
+
+            # 实时持仓盘中浮盈估算
+            if state["positions"]:
+                live_mv = 0.0
+                live_rows = []
+                for pos in state["positions"]:
+                    q = quote_map.get(pos["symbol"])
+                    live_p = float(q["price"]) if q else float(pos["last_price"])
+                    day_pct = float(q["pct_change"]) if q else float(pos.get("day_pct", 0.0))
+                    qty = int(pos["total_qty"])
+                    mv = round(qty * live_p, 2)
+                    live_pnl = round(mv - qty * float(pos["avg_cost"]), 2)
+                    live_pnl_pct = round((live_pnl / (qty * float(pos["avg_cost"]))) * 100.0, 2) if qty > 0 else 0.0
+                    live_mv += mv
+                    live_rows.append(
+                        {
+                            "代码": pos["symbol"],
+                            "名称": pos["name"],
+                            "持仓/可卖": f"{qty} / {pos['available_qty']}",
+                            "成本价": round(float(pos["avg_cost"]), 2),
+                            "盘中现价": live_p,
+                            "今日涨跌(%)": day_pct,
+                            "盘中浮盈(元)": live_pnl,
+                            "累计盈亏(%)": live_pnl_pct,
+                            "止损/止盈": f"{pos.get('stop_loss', '-')} / {pos.get('take_profit', '-')}",
+                        }
+                    )
+                live_equity = round(float(acc["cash"]) + live_mv, 2)
+                live_ret = round((live_equity / float(acc["initial_cash"]) - 1.0) * 100.0, 2)
+                st.info(
+                    f"📡 **盘中实时估算总资产**：`¥{live_equity:,.2f}`（较 30万初始资金 `{live_ret:+.2f}%`）"
+                )
+                st.dataframe(pd.DataFrame(live_rows), use_container_width=True, hide_index=True)
+
+            # 左侧盘中分时图 + 右侧热门股实时异动排行
+            col_min, col_board = st.columns([1.35, 1.0])
+            with col_min:
+                sel_options = {q["symbol"]: f"{q['symbol']} {q['name']} ({q['pct_change']:+.2f}%)" for q in quotes}
+                default_sym = state["positions"][0]["symbol"] if state["positions"] else quotes[0]["symbol"]
+                pick_sym = st.selectbox(
+                    "查看盘中 1 分钟分时线与均价线 (VWAP)",
+                    list(sel_options.keys()),
+                    index=list(sel_options.keys()).index(default_sym) if default_sym in sel_options else 0,
+                    format_func=lambda x: sel_options[x],
+                    key="intraday_pick_sym",
+                )
+                fig_min = render_intraday_minute_chart(pick_sym, quote_map[pick_sym]["name"])
+                st.plotly_chart(fig_min, use_container_width=True)
+
+            with col_board:
+                st.markdown("**🔥 观察池实时涨跌幅 & 量比监控**")
+                q_df = pd.DataFrame(quotes).sort_values(by="pct_change", ascending=False)[
+                    ["symbol", "name", "price", "pct_change", "vol_ratio", "turnover_pct", "amount_yi"]
+                ].rename(
+                    columns={
+                        "symbol": "代码",
+                        "name": "名称",
+                        "price": "现价",
+                        "pct_change": "涨跌(%)",
+                        "vol_ratio": "量比",
+                        "turnover_pct": "换手(%)",
+                        "amount_yi": "成交(亿)",
+                    }
+                )
+                st.dataframe(q_df, use_container_width=True, hide_index=True, height=390)
+
+        intraday_live_fragment()
+
+    # ==================== Tab 2: 每日自动模拟盘实况 ====================
     with tab_paper:
         col_left, col_right = st.columns([1.35, 1.0])
         with col_left:
-            st.subheader("账户净值走势")
+            st.subheader("30万模拟盘账户净值走势")
             eq_hist = state.get("equity_history", [])
             if eq_hist:
                 eq_df = pd.DataFrame(eq_hist)
@@ -293,14 +568,12 @@ def main() -> None:
                     template="plotly_dark",
                     paper_bgcolor="#111827",
                     plot_bgcolor="#111827",
-                    height=300,
+                    height=290,
                     margin=dict(l=12, r=12, t=20, b=12),
                 )
                 st.plotly_chart(fig_eq, use_container_width=True)
-            else:
-                st.info("暂无净值记录，请点击左侧“立即跑今日”。")
 
-            st.subheader("当前模拟持仓（含 T+1 冻结与风控线）")
+            st.subheader("当前持仓明细（T+1 / 止损止盈）")
             if state["positions"]:
                 pos_df = pd.DataFrame(state["positions"])[
                     [
@@ -321,34 +594,34 @@ def main() -> None:
                     columns={
                         "symbol": "代码",
                         "name": "名称",
-                        "total_qty": "持仓股数",
-                        "available_qty": "可卖(T+1)",
-                        "frozen_qty": "今日冻结",
-                        "avg_cost": "成本价",
+                        "total_qty": "持仓",
+                        "available_qty": "可卖",
+                        "frozen_qty": "T+1冻",
+                        "avg_cost": "成本",
                         "last_price": "最新价",
-                        "unrealized_pnl": "浮动盈亏(元)",
-                        "pnl_pct": "收益率(%)",
+                        "unrealized_pnl": "浮盈(元)",
+                        "pnl_pct": "收益(%)",
                         "stop_loss": "止损价",
                         "take_profit": "止盈价",
-                        "strategy_name": "来源策略",
+                        "strategy_name": "策略",
                     }
                 )
                 st.dataframe(pos_df, use_container_width=True, hide_index=True)
             else:
-                st.info("当前空仓，等待下一个满足策略条件的短线买点。")
+                st.info("当前空仓，等待下一个高评分共振买点。")
 
         with col_right:
-            st.subheader("每日全盘自动运行日志")
+            st.subheader("每日自动巡航运行日志")
             for log in state.get("run_logs", [])[:8]:
                 with st.expander(
                     f"📅 {log['date']} | 总资产 ¥{log['total_equity']:,.2f} ({log['return_pct']:+.2f}%) | 扫描 {log['scanned_stocks']} 只",
                     expanded=(log == state["run_logs"][0]),
                 ):
-                    st.caption(f"执行时间: {log['timestamp']} · 模式: {log['data_mode']}")
+                    st.caption(f"执行时间: {log['timestamp']} · 数据源: {log['data_mode']}")
                     for act in log["actions"]:
                         st.markdown(f"- {act}")
 
-            st.subheader("历史成交交割单")
+            st.subheader("历史交割单（万0.854免5 · 0印花税）")
             if state["trades"]:
                 tr_df = pd.DataFrame(state["trades"])[
                     ["trade_date", "symbol", "name", "side", "price", "quantity", "fee", "realized_pnl", "reason"]
@@ -360,62 +633,68 @@ def main() -> None:
                         "side": "方向",
                         "price": "成交价",
                         "quantity": "股数",
-                        "fee": "税费(元)",
+                        "fee": "税费",
                         "realized_pnl": "实现盈亏",
                         "reason": "触发原因",
                     }
                 )
-                st.dataframe(tr_df, use_container_width=True, hide_index=True, height=320)
+                st.dataframe(tr_df, use_container_width=True, hide_index=True, height=300)
             else:
                 st.info("暂无成交记录。")
 
-    # Tab 2: K线与买卖点
-    with tab_kline:
-        c1, c2, c3 = st.columns([1.2, 1.2, 1])
-        watch_options = {item["symbol"]: f"{item['symbol']} {item['name']} ({item['sector']})" for item in DEFAULT_WATCHLIST}
-        for pos in state["positions"]:
-            watch_options.setdefault(pos["symbol"], f"{pos['symbol']} {pos['name']} (持仓)")
-
-        with c1:
-            sel_sym = st.selectbox("选择股票标的", list(watch_options.keys()), format_func=lambda x: watch_options[x])
-        with c2:
-            sel_strat = st.selectbox("叠加策略买卖点", [s.id for s in strategies], format_func=lambda x: strat_map[x].name)
-        with c3:
-            k_days = st.slider("K线周期（交易日）", 60, 240, 120, step=20)
-
-        fig_k = render_kline_plotly(sel_sym, sel_strat, days=k_days)
-        st.plotly_chart(fig_k, use_container_width=True)
-
-    # Tab 3: 多策略信号扫描台
+    # ==================== Tab 3: 6策略共振选股台 ====================
     with tab_signals:
-        st.subheader("内置三大 A 股短线量化策略")
-        scols = st.columns(3)
-        for idx, s in enumerate(strategies):
-            with scols[idx]:
-                st.markdown(f"#### {s.name}")
-                st.caption(f"{s.style} · 持仓周期 {s.holding_period}")
-                st.write(s.description)
-                with st.expander("查看完整入场/出场规则"):
-                    st.markdown("**入场条件：**")
-                    for r in s.entry_rules:
-                        st.markdown(f"- {r}")
-                    st.markdown("**出场与风控：**")
-                    for r in s.exit_rules:
-                        st.markdown(f"- {r}")
+        st.subheader("🔥 多策略共振高胜率选股雷达")
+        if resonance_ops:
+            res_df = pd.DataFrame(
+                [
+                    {
+                        "共振等级": f"🔥 {r['resonance_count']}策略共振" if r["is_resonance"] else "⭐ 单策略买点",
+                        "代码": r["symbol"],
+                        "名称": r["name"],
+                        "综合评分": r["composite_score"],
+                        "现价": r["price"],
+                        "触发策略组合": " + ".join(r["strategies"]),
+                        "建议止损": r["stop_loss"],
+                        "建议止盈": r["take_profit"],
+                        "共振逻辑": r["reason"],
+                    }
+                    for r in resonance_ops
+                ]
+            )
+            st.dataframe(res_df, use_container_width=True, hide_index=True)
+        else:
+            st.info("当前观察池暂无触发 BUY 的标的，可等待下一个交易日或切换策略查看。")
 
         st.markdown("---")
-        f1, f2 = st.columns([1, 1])
+        st.subheader("内置 6 大 A 股短线量化策略说明书")
+        for row_idx in range(0, len(strategies), 3):
+            cols = st.columns(3)
+            for j, s in enumerate(strategies[row_idx : row_idx + 3]):
+                with cols[j]:
+                    st.markdown(f"#### {s.name}")
+                    st.caption(f"{s.style} · 周期 {s.holding_period}")
+                    st.write(s.description)
+                    with st.expander("查看入场与出场规则"):
+                        st.markdown("**入场条件：**")
+                        for r in s.entry_rules:
+                            st.markdown(f"- {r}")
+                        st.markdown("**出场与风控：**")
+                        for r in s.exit_rules:
+                            st.markdown(f"- {r}")
+
+        st.markdown("---")
+        f1, f2 = st.columns(2)
         with f1:
             sig_strat = st.selectbox(
-                "按策略筛选信号",
+                "按策略筛选全部信号",
                 ["ALL"] + [s.id for s in strategies],
-                format_func=lambda x: "全部策略" if x == "ALL" else strat_map[x].name,
+                format_func=lambda x: "全部 6 个策略" if x == "ALL" else strat_map[x].name,
                 key="sig_filter_strat",
             )
         with f2:
             sig_act = st.selectbox("按动作筛选", ["ALL", "BUY", "SELL", "HOLD"])
 
-        sigs = scan_signals(strategy_id=None if sig_strat == "ALL" else sig_strat)
         sig_rows = [
             {
                 "代码": s.symbol,
@@ -424,16 +703,49 @@ def main() -> None:
                 "信号": s.action,
                 "评分": s.score,
                 "现价": s.price,
-                "建议止损": s.stop_loss,
-                "建议止盈": s.take_profit,
+                "止损": s.stop_loss,
+                "止盈": s.take_profit,
                 "触发理由": s.reason,
             }
-            for s in sigs
-            if sig_act == "ALL" or s.action == sig_act
+            for s in all_signals
+            if (sig_strat == "ALL" or s.strategy_id == sig_strat)
+            and (sig_act == "ALL" or s.action == sig_act)
         ]
-        st.dataframe(pd.DataFrame(sig_rows), use_container_width=True, hide_index=True, height=440)
+        st.dataframe(pd.DataFrame(sig_rows), use_container_width=True, hide_index=True, height=380)
 
-    # Tab 4: 三策略历史回测对比
+    # ==================== Tab 4: K线与买卖点（局部碎片，切换秒开） ====================
+    with tab_kline:
+        @st.fragment
+        def kline_explorer_fragment() -> None:
+            c1, c2, c3 = st.columns([1.2, 1.2, 1])
+            watch_options = {
+                item["symbol"]: f"{item['symbol']} {item['name']} ({item['sector']})"
+                for item in DEFAULT_WATCHLIST
+            }
+            for pos in state["positions"]:
+                watch_options.setdefault(pos["symbol"], f"{pos['symbol']} {pos['name']} (当前持仓)")
+
+            with c1:
+                sel_sym = st.selectbox(
+                    "选择股票标的",
+                    list(watch_options.keys()),
+                    format_func=lambda x: watch_options[x],
+                )
+            with c2:
+                sel_strat = st.selectbox(
+                    "叠加策略买卖点",
+                    [s.id for s in strategies],
+                    format_func=lambda x: strat_map[x].name,
+                )
+            with c3:
+                k_days = st.slider("K线周期（交易日）", 60, 240, 120, step=20)
+
+            fig_k = render_kline_plotly(sel_sym, sel_strat, days=k_days)
+            st.plotly_chart(fig_k, use_container_width=True)
+
+        kline_explorer_fragment()
+
+    # ==================== Tab 5: 6策略历史回测对比 ====================
     with tab_backtest:
         b1, b2, b3, b4, b5 = st.columns(5)
         bt_days = b1.selectbox("回测交易日数", [90, 150, 180, 250], index=2)
@@ -442,14 +754,15 @@ def main() -> None:
         bt_tp = b4.number_input("止盈(%)", min_value=3.0, max_value=50.0, value=12.0, step=1.0)
         bt_maxpos = b5.number_input("最大持股数", min_value=1, max_value=8, value=4, step=1)
 
-        if st.button("🚀 运行三策略横向对比回测（万0.854免5）", type="primary"):
-            with st.spinner("正在执行严格 A股 T+1 组合回测..."):
-                comp = compare_all_strategies(
-                    days=int(bt_days),
-                    initial_cash=float(bt_cash),
-                    stop_loss_pct=float(bt_sl) / 100.0,
-                    take_profit_pct=float(bt_tp) / 100.0,
-                    max_positions=int(bt_maxpos),
+        if st.button("🚀 运行 6 大短线策略横向对比回测（万0.854免5 · 0印花税）", type="primary"):
+            with st.spinner("正在执行 6 大短线策略严格 T+1 组合回测..."):
+                comp = cached_compare_backtest(
+                    int(bt_days),
+                    float(bt_cash),
+                    float(bt_sl) / 100.0,
+                    float(bt_tp) / 100.0,
+                    int(bt_maxpos),
+                    market_data.mode,
                 )
             st.session_state["bt_compare"] = comp
 
@@ -460,6 +773,9 @@ def main() -> None:
                 "volume_breakout": "#ef4444",
                 "ma_pullback": "#38bdf8",
                 "rsi_reversion": "#f59e0b",
+                "dragon_momentum": "#ec4899",
+                "macd_golden_cross": "#10b981",
+                "boll_squeeze": "#a855f7",
             }
             for r in comp["results"]:
                 ec = pd.DataFrame(r["equity_curve"])
@@ -469,7 +785,7 @@ def main() -> None:
                         y=ec["return_pct"],
                         mode="lines",
                         name=r["strategy_name"],
-                        line=dict(color=colors.get(r["strategy_id"], "#a855f7"), width=2.2),
+                        line=dict(color=colors.get(r["strategy_id"], "#ffffff"), width=2.0),
                     )
                 )
             base_ec = pd.DataFrame(comp["results"][0]["equity_curve"])
@@ -483,11 +799,11 @@ def main() -> None:
                 )
             )
             fig_bt.update_layout(
-                title="三策略累计收益率对比 (%)",
+                title="6大短线策略累计收益率横向PK (%)",
                 template="plotly_dark",
                 paper_bgcolor="#111827",
                 plot_bgcolor="#111827",
-                height=380,
+                height=390,
                 margin=dict(l=12, r=12, t=40, b=12),
             )
             st.plotly_chart(fig_bt, use_container_width=True)
@@ -511,7 +827,7 @@ def main() -> None:
                 )
             st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
         else:
-            st.info("点击上方按钮运行三策略横向对比回测（按当前万0.854免5费率与30万初始资金计算）。")
+            st.info("点击上方按钮运行 6 大短线策略横向回测对比。")
 
 
 if __name__ == "__main__":

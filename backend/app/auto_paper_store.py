@@ -17,7 +17,11 @@ from .config import (
     TRANSFER_FEE_RATE,
 )
 from .data_provider import market_data
-from .strategies.registry import scan_signals
+from .strategies.registry import (
+    compute_market_sentiment,
+    scan_resonance_opportunities,
+    scan_signals,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -167,10 +171,15 @@ def run_daily_auto_session(
         if pos["symbol"] not in cand_symbols:
             cand_symbols.append(pos["symbol"])
 
+    # 计算智能市场情绪温度计并动态调整最大持股数
+    sentiment = compute_market_sentiment(cand_symbols)
+    resonance_ops = scan_resonance_opportunities(cand_symbols) if strategy_id is None else []
+    resonance_map = {r["symbol"]: r for r in resonance_ops}
+
     # 扫描信号
     all_signals = scan_signals(strategy_id=strategy_id, symbols=cand_symbols)
 
-    # 每只股票取最高分 BUY 信号和是否触发 SELL 信号
+    # 每只股票取最高分 BUY 信号（多策略共振自动加分）和是否触发 SELL 信号
     best_buy_map: Dict[str, Any] = {}
     sell_signal_map: Dict[str, Any] = {}
     for sig in all_signals:
@@ -239,11 +248,12 @@ def run_daily_auto_session(
 
     state["positions"] = remaining_positions
 
-    # 2. 按综合评分买入新标的
+    # 2. 按智能情绪仓位上限 + 多策略共振评分买入新标的
     held_symbols = {p["symbol"] for p in state["positions"]}
-    max_positions = int(cfg.get("max_positions", 4))
+    base_max_pos = int(cfg.get("max_positions", 4))
+    smart_max_pos = min(base_max_pos, int(sentiment.get("suggested_max_positions", base_max_pos)))
     position_pct = float(cfg.get("position_pct", 0.24))
-    slots = max(0, max_positions - len(state["positions"]))
+    slots = max(0, smart_max_pos - len(state["positions"]))
 
     # 估算当前总权益用于仓位分配
     est_mv = sum(
@@ -253,9 +263,15 @@ def run_daily_auto_session(
     est_equity = cash + est_mv
     target_budget = est_equity * position_pct
 
+    def _rank_key(sig_obj: Any) -> tuple:
+        res_info = resonance_map.get(sig_obj.symbol)
+        res_cnt = res_info["resonance_count"] if res_info else 1
+        comp_score = res_info["composite_score"] if res_info else sig_obj.score
+        return (-res_cnt, -comp_score)
+
     buy_candidates = sorted(
         [s for sym, s in best_buy_map.items() if sym not in held_symbols],
-        key=lambda x: -x.score,
+        key=_rank_key,
     )
 
     for sig in buy_candidates[:slots]:
@@ -391,7 +407,9 @@ def run_daily_auto_session(
         },
     )
     state["run_logs"] = state["run_logs"][:60]
-    state["latest_signals"] = [s.model_dump() for s in all_signals[:40]]
+    state["latest_signals"] = [s.model_dump() for s in all_signals[:60]]
+    state["sentiment"] = sentiment
+    state["resonance_opportunities"] = resonance_ops[:15]
 
     save_paper_state(state, state_file)
     return state

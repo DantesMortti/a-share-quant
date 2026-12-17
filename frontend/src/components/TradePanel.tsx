@@ -37,9 +37,8 @@ export const TradePanel: React.FC<Props> = ({ stock, account, onOrder }) => {
     if (estAmount <= 0) return 0;
     const comm = estAmount * 0.0000854;
     const transfer = estAmount * 0.00001;
-    const tax = side === "SELL" ? estAmount * 0.0005 : 0;
-    return comm + transfer + tax;
-  }, [estAmount, side]);
+    return comm + transfer;
+  }, [estAmount]);
 
   const applyFraction = (ratio: number) => {
     if (side === "BUY") {
@@ -168,7 +167,7 @@ export const TradePanel: React.FC<Props> = ({ stock, account, onOrder }) => {
           </div>
           <div className="flex justify-between">
             <span className="text-slate-400">
-              预估税费 ({side === "SELL" ? "佣金+印花税" : "佣金+过户费"})
+              预估税费 (万0.854免5 + 过户费，无印花税)
             </span>
             <span className="text-slate-300 font-mono">¥{estFee.toFixed(2)}</span>
           </div>
@@ -193,7 +192,7 @@ export const TradePanel: React.FC<Props> = ({ stock, account, onOrder }) => {
         <div className="flex items-start gap-1.5 text-[11px] text-slate-400 leading-relaxed pt-1">
           <ShieldAlert className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
           <span>
-            严格模拟A股规则：T+1交收、100股一手、涨跌停拦截、万0.854佣金（免5）+过户费万0.1+卖出万5印花税。点击顶部“推进下一交易日”可解冻当日买入股份。
+            严格模拟A股规则：T+1交收、100股一手、涨跌停拦截、万0.854佣金（免5）+过户费万0.1，卖出免印花税。点击顶部“推进下一交易日”可解冻当日买入股份。
           </span>
         </div>
       </form>

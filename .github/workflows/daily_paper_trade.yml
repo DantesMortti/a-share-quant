@@ -2,7 +2,12 @@ name: Daily A-Share Auto Paper Trading
 
 on:
   schedule:
-    # 每个交易日（周一至周五）北京时间 15:15（UTC 07:15）A股收盘后自动全盘运行
+    # 盘中+盘后全自动巡航（周一至周五）：
+    # 1) 北京时间 10:30 (UTC 02:30) 早盘活跃扫描
+    - cron: "30 2 * * 1-5"
+    # 2) 北京时间 14:35 (UTC 06:35) 尾盘黄金窗口自动调仓
+    - cron: "35 6 * * 1-5"
+    # 3) 北京时间 15:15 (UTC 07:15) 盘后最终结算与净值归档
     - cron: "15 7 * * 1-5"
   workflow_dispatch:
     inputs:
@@ -32,7 +37,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run daily full-market paper trading
+      - name: Run full-market smart paper trading
         run: |
           if [ "${{ github.event.inputs.sim_only }}" = "true" ]; then
             python scripts/daily_auto_run.py --sim-only
@@ -48,6 +53,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No state changes to commit."
           else
-            git commit -m "chore(paper): daily auto run $(date -u +'%Y-%m-%d')"
+            git commit -m "chore(paper): auto run $(date -u +'%Y-%m-%d %H:%M UTC')"
             git push
           fi

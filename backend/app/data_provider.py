@@ -2,7 +2,7 @@ import hashlib
 import logging
 import time
 from datetime import datetime, timedelta
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -302,6 +302,179 @@ class MarketDataProvider:
         last = df.iloc[-1]
         prev = df.iloc[-2] if len(df) >= 2 else last
         return float(last["close"]), float(prev["close"]), str(last["date"])
+
+    def get_intraday_quotes(self, symbols: Optional[List[str]] = None) -> Dict[str, Any]:
+        """
+        获取盘中实时盘口快照（用于 Streamlit 盘中实时刷新监控）：
+        - 优先调用 AKShare 实时快照（20秒内存缓存，流畅不卡顿）
+        - 网络不可用/非交易时段自动降级为高拟真盘中微结构脉冲行情
+        """
+        target_symbols = symbols or [s["symbol"] for s in DEFAULT_WATCHLIST]
+        now_ts = time.time()
+        now_str = datetime.now().strftime("%H:%M:%S")
+
+        # 检查是否处于 A 股交易时段（工作日 09:15 - 11:35 或 12:55 - 15:05）
+        dt = datetime.now()
+        hm = dt.hour * 100 + dt.minute
+        is_trading_time = dt.weekday() < 5 and ((915 <= hm <= 1135) or (1255 <= hm <= 1505))
+
+        quotes: List[Dict[str, Any]] = []
+        source = "intraday_sim"
+
+        if self.prefer_live and self._live_available is not False:
+            try:
+                cached_spot = getattr(self, "_spot_cache", None)
+                if cached_spot and (now_ts - cached_spot[0] < 20):
+                    spot_df = cached_spot[1]
+                else:
+                    import akshare as ak
+
+                    spot_df = ak.stock_zh_a_spot_em()
+                    setattr(self, "_spot_cache", (now_ts, spot_df))
+
+                if spot_df is not None and not spot_df.empty:
+                    sub = spot_df[spot_df["代码"].isin(target_symbols)]
+                    if not sub.empty:
+                        source = "akshare_realtime"
+                        self._live_available = True
+                        row_map = {str(r["代码"]): r for _, r in sub.iterrows()}
+                        for sym in target_symbols:
+                            r = row_map.get(sym)
+                            if r is None:
+                                continue
+                            meta = self.get_stock_meta(sym)
+                            quotes.append(
+                                {
+                                    "symbol": sym,
+                                    "name": str(r.get("名称", meta["name"])),
+                                    "sector": meta["sector"],
+                                    "price": round(float(r.get("最新价", 0) or 0), 2),
+                                    "pct_change": round(float(r.get("涨跌幅", 0) or 0), 2),
+                                    "open": round(float(r.get("今开", 0) or 0), 2),
+                                    "high": round(float(r.get("最高", 0) or 0), 2),
+                                    "low": round(float(r.get("最低", 0) or 0), 2),
+                                    "prev_close": round(float(r.get("昨收", 0) or 0), 2),
+                                    "vol_ratio": round(float(r.get("量比", 1.0) or 1.0), 2),
+                                    "turnover_pct": round(float(r.get("换手率", 0) or 0), 2),
+                                    "amount_yi": round(float(r.get("成交额", 0) or 0) / 1e8, 2),
+                                }
+                            )
+            except Exception as exc:
+                logger.warning("Intraday realtime quote failed: %s. Falling back to intraday sim.", exc)
+
+        if not quotes:
+            # 降级：基于最新日线 + 当前30秒时间片生成平滑的盘中实时报价
+            bucket = int(now_ts // 30)
+            for sym in target_symbols:
+                meta = self.get_stock_meta(sym)
+                df, _ = self.get_daily_bars(sym, days=15)
+                last = df.iloc[-1]
+                prev = df.iloc[-2] if len(df) >= 2 else last
+                prev_close = float(prev["close"])
+                base_close = float(last["close"])
+                seed = int(hashlib.md5(f"intra_{sym}_{bucket}".encode()).hexdigest()[:8], 16)
+                rng = np.random.default_rng(seed)
+                jitter = float(rng.normal(0.0, 0.0035))
+                price = round(max(0.5, base_close * (1.0 + jitter)), 2)
+                pct = round((price / prev_close - 1.0) * 100.0, 2) if prev_close > 0 else 0.0
+                quotes.append(
+                    {
+                        "symbol": sym,
+                        "name": meta["name"],
+                        "sector": meta["sector"],
+                        "price": price,
+                        "pct_change": pct,
+                        "open": round(float(last["open"]), 2),
+                        "high": round(max(float(last["high"]), price), 2),
+                        "low": round(min(float(last["low"]), price), 2),
+                        "prev_close": round(prev_close, 2),
+                        "vol_ratio": round(float(last.get("vol_ratio", 1.0)), 2),
+                        "turnover_pct": round(float(rng.uniform(1.2, 8.5)), 2),
+                        "amount_yi": round(float(last.get("amount", 0)) / 1e8, 2),
+                    }
+                )
+
+        return {
+            "timestamp": now_str,
+            "is_trading_time": is_trading_time,
+            "source": source,
+            "quotes": quotes,
+        }
+
+    def get_intraday_minute_bars(self, symbol: str) -> Tuple[pd.DataFrame, str]:
+        """获取单只股票当日 1 分钟分时线 + 分时均价(VWAP)。"""
+        if self.prefer_live and self._live_available is not False:
+            try:
+                import akshare as ak
+
+                raw = ak.stock_zh_a_hist_min_em(symbol=symbol, period="1", adjust="")
+                if raw is not None and not raw.empty:
+                    # 仅取最后一个交易日的分时
+                    raw["时间"] = raw["时间"].astype(str)
+                    last_day = raw["时间"].iloc[-1][:10]
+                    day_df = raw[raw["时间"].str.startswith(last_day)].copy()
+                    if len(day_df) >= 5:
+                        out = pd.DataFrame(
+                            {
+                                "time": day_df["时间"].str.slice(11, 16),
+                                "price": pd.to_numeric(day_df["收盘"], errors="coerce"),
+                                "volume": pd.to_numeric(day_df["成交量"], errors="coerce").fillna(0),
+                            }
+                        ).dropna(subset=["price"])
+                        cum_amt = (out["price"] * out["volume"]).cumsum()
+                        cum_vol = out["volume"].cumsum().replace(0, np.nan)
+                        out["vwap"] = (cum_amt / cum_vol).fillna(out["price"]).round(2)
+                        return out.reset_index(drop=True), "akshare_min"
+            except Exception as exc:
+                logger.warning("Intraday min bars failed for %s: %s", symbol, exc)
+
+        # 高拟真 A 股当日分时走势生成（09:30-11:30, 13:00-15:00 共 240 分钟）
+        df, _ = self.get_daily_bars(symbol, days=10)
+        last = df.iloc[-1]
+        open_p = float(last["open"])
+        close_p = float(last["close"])
+        high_p = float(last["high"])
+        low_p = float(last["low"])
+        total_vol = float(last["volume"])
+
+        times: List[str] = []
+        for h, m_start, m_end in [(9, 30, 60), (10, 0, 60), (11, 0, 31), (13, 0, 60), (14, 0, 60)]:
+            for m in range(m_start, m_end):
+                times.append(f"{h:02d}:{m:02d}")
+        times.append("15:00")
+
+        n = len(times)
+        seed = int(hashlib.md5(f"minbar_{symbol}_{last['date']}".encode()).hexdigest()[:8], 16)
+        rng = np.random.default_rng(seed)
+
+        # 用布朗桥从 open_p 平滑过渡到 close_p
+        steps = rng.normal(0.0, 1.0, size=n)
+        bridge = np.cumsum(steps)
+        bridge = bridge - np.linspace(bridge[0], bridge[-1], n)
+        scale = max((high_p - low_p) * 0.25, open_p * 0.005)
+        if np.std(bridge) > 0:
+            bridge = bridge / np.std(bridge) * scale * 0.45
+        trend = np.linspace(open_p, close_p, n)
+        prices = np.clip(trend + bridge, low_p, high_p)
+        prices[0] = open_p
+        prices[-1] = close_p
+
+        # U型成交量分布（开盘和尾盘放量）
+        u_shape = 1.0 + 1.4 * np.cos(np.linspace(0, np.pi, n)) ** 2
+        vols = np.maximum(10.0, (total_vol / n) * u_shape * rng.uniform(0.6, 1.5, size=n))
+        cum_amt = np.cumsum(prices * vols)
+        cum_vol = np.cumsum(vols)
+        vwap = cum_amt / np.where(cum_vol == 0, 1, cum_vol)
+
+        out = pd.DataFrame(
+            {
+                "time": times,
+                "price": np.round(prices, 2),
+                "vwap": np.round(vwap, 2),
+                "volume": np.round(vols, 0),
+            }
+        )
+        return out, "intraday_sim"
 
 
 # 全局单例

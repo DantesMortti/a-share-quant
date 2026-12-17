@@ -18,27 +18,41 @@ def force_simulation_mode():
 
 
 def test_a_share_fee_calculation():
-    # 万0.854免5：1万元买入 = 佣金 0.854 + 过户费 0.1 = 0.95 元（不再收5元最低佣金）
+    # 万0.854免5 + 过户费万0.1，无印花税：1万元买入 = 0.95 元
     buy_fee = calc_trade_fee("BUY", 10_000.0)
     assert buy_fee == pytest.approx(0.95, abs=0.01)
 
-    # 10万元卖出：佣金 8.54 + 印花税 50 + 过户费 1 = 59.54 元
+    # 10万元卖出（无印花税）：佣金 8.54 + 过户费 1 = 9.54 元
     sell_fee = calc_trade_fee("SELL", 100_000.0)
-    assert sell_fee == pytest.approx(59.54, abs=0.01)
+    assert sell_fee == pytest.approx(9.54, abs=0.01)
 
 
 def test_strategies_scan_and_backtest():
     signals = scan_signals()
-    assert len(signals) >= 36  # 12只标的 x 3个策略
+    assert len(signals) >= 72  # 12只标的 x 6个短线策略
 
-    res = run_backtest("volume_breakout", days=90, initial_cash=500_000.0)
-    assert res["strategy_id"] == "volume_breakout"
+    res = run_backtest("dragon_momentum", days=90, initial_cash=300_000.0)
+    assert res["strategy_id"] == "dragon_momentum"
     assert res["trading_days"] > 30
     assert len(res["equity_curve"]) == res["trading_days"]
 
-    comp = compare_all_strategies(days=90, initial_cash=500_000.0)
-    assert len(comp["results"]) == 3
-    assert comp["best_strategy_id"] in {"volume_breakout", "ma_pullback", "rsi_reversion"}
+    comp = compare_all_strategies(days=90, initial_cash=300_000.0)
+    assert len(comp["results"]) == 6
+    assert comp["best_strategy_id"] in {
+        "volume_breakout",
+        "ma_pullback",
+        "rsi_reversion",
+        "dragon_momentum",
+        "macd_golden_cross",
+        "boll_squeeze",
+    }
+
+    # 验证盘中快照与分时走势接口
+    snap = market_data.get_intraday_quotes(["300059", "601318"])
+    assert len(snap["quotes"]) == 2
+    min_df, _ = market_data.get_intraday_minute_bars("300059")
+    assert len(min_df) >= 200
+    assert "vwap" in min_df.columns
 
 
 def test_paper_trading_t_plus_1_and_lot_size():
