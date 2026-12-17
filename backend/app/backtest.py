@@ -14,6 +14,11 @@ from .config import (
     get_price_limit_pct,
 )
 from .data_provider import market_data
+from .risk_manager import (
+    calc_atr_stop_loss,
+    calc_risk_parity_quantity,
+    evaluate_master_exit,
+)
 from .strategies.registry import STRATEGIES, get_strategy
 
 
@@ -112,16 +117,17 @@ def run_backtest(
             # T+1 限制：当日买入不可卖
             if pos["buy_date"] >= cur_date:
                 continue
+            pos["holding_days"] = int(pos.get("holding_days", 0)) + 1
+
             # 跌停无法卖出
             if is_limit_down(close, prev_close, sym):
                 continue
 
-            sell_reason = None
-            if close <= pos["stop_loss"]:
-                sell_reason = f"触发风控止损 ({(close / pos['avg_cost'] - 1) * 100:.2f}%)"
-            elif close >= pos["take_profit"]:
-                sell_reason = f"触发风控止盈 (+{(close / pos['avg_cost'] - 1) * 100:.2f}%)"
-            else:
+            ma5 = float(row.get("ma5", close))
+            sell_reason, risk_updates = evaluate_master_exit(pos, close=close, ma5=ma5)
+            pos.update(risk_updates)
+
+            if not sell_reason:
                 sig = strategy.evaluate_bar(sym, name_map[sym], df, idx, params=params)
                 if sig.action == "SELL":
                     sell_reason = sig.reason
@@ -183,15 +189,22 @@ def run_backtest(
             target_alloc = total_equity_now / max_positions
 
             for _, sym, close, sig in candidates[:slots]:
-                budget = min(cash * 0.98, target_alloc)
-                lots = int(budget // (close * LOT_SIZE))
-                qty = lots * LOT_SIZE
+                idx_buy = date_idx_map[sym][cur_date]
+                atr14 = float(data_map[sym].iloc[idx_buy].get("atr14", close * 0.025))
+                smart_sl = calc_atr_stop_loss(close, atr14, fallback_pct=stop_loss_pct)
+                qty = calc_risk_parity_quantity(
+                    total_equity=total_equity_now,
+                    available_cash=cash,
+                    entry_price=close,
+                    stop_loss=smart_sl,
+                    max_position_pct=min(0.28, 1.0 / max_positions),
+                )
                 if qty < LOT_SIZE:
                     continue
                 amount = round(qty * close, 2)
                 fee = calc_trade_fee("BUY", amount)
                 if cash < amount + fee:
-                    qty = max(0, (lots - 1) * LOT_SIZE)
+                    qty = max(0, qty - LOT_SIZE)
                     if qty < LOT_SIZE:
                         continue
                     amount = round(qty * close, 2)
@@ -202,8 +215,11 @@ def run_backtest(
                     "qty": qty,
                     "avg_cost": (amount + fee) / qty,
                     "buy_date": cur_date,
-                    "stop_loss": round(close * (1.0 - stop_loss_pct), 2),
+                    "holding_days": 0,
+                    "highest_price": close,
+                    "stop_loss": smart_sl,
                     "take_profit": round(close * (1.0 + take_profit_pct), 2),
+                    "risk_stage": "正常风控",
                 }
                 trades.append(
                     {

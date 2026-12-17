@@ -19,7 +19,7 @@
     "total_pnl": -6.35,
     "total_return_pct": -0.0,
     "last_run_date": "2026-12-17",
-    "updated_at": "2026-12-17 10:24:43",
+    "updated_at": "2026-12-17 10:46:39",
     "data_mode": "simulation",
     "position_ratio_pct": 22.2,
     "scanned_count": 12
@@ -41,7 +41,9 @@
       "stop_loss": 126.02,
       "take_profit": 149.14,
       "buy_date": "2026-12-17",
-      "day_pct": 2.55
+      "day_pct": 2.55,
+      "highest_price": 133.17,
+      "risk_stage": "正常风控"
     }
   ],
   "trades": [
@@ -71,6 +73,28 @@
     }
   ],
   "run_logs": [
+    {
+      "date": "2026-12-17",
+      "timestamp": "2026-12-17 10:46:39",
+      "data_mode": "simulation",
+      "scanned_stocks": 12,
+      "actions": [
+        "今日全盘扫描完成，无新增调仓成交"
+      ],
+      "total_equity": 299993.65,
+      "return_pct": -0.0
+    },
+    {
+      "date": "2026-12-17",
+      "timestamp": "2026-12-17 10:31:10",
+      "data_mode": "simulation_fallback",
+      "scanned_stocks": 12,
+      "actions": [
+        "今日全盘扫描完成，无新增调仓成交"
+      ],
+      "total_equity": 299993.65,
+      "return_pct": -0.0
+    },
     {
       "date": "2026-12-17",
       "timestamp": "2026-12-17 10:24:43",
@@ -496,6 +520,26 @@
       }
     },
     {
+      "symbol": "600030",
+      "name": "中信证券",
+      "strategy_id": "vcp_breakout",
+      "strategy_name": "米勒维尼VCP突破",
+      "action": "HOLD",
+      "score": 78.0,
+      "price": 64.56,
+      "date": "2026-12-17",
+      "reason": "形态跟踪中（近6日振幅5.7%，前段11.6%）",
+      "stop_loss": 61.65,
+      "take_profit": 74.89,
+      "suggested_pct": 0.24,
+      "metrics": {
+        "early_range_pct": 11.6,
+        "tight_range_pct": 5.7,
+        "pivot_high": 66.45,
+        "vol_ratio": 0.62
+      }
+    },
+    {
       "symbol": "002230",
       "name": "科大讯飞",
       "strategy_id": "ma_pullback",
@@ -696,6 +740,26 @@
       }
     },
     {
+      "symbol": "000858",
+      "name": "五粮液",
+      "strategy_id": "vcp_breakout",
+      "strategy_name": "米勒维尼VCP突破",
+      "action": "HOLD",
+      "score": 58.0,
+      "price": 110.65,
+      "date": "2026-12-17",
+      "reason": "形态跟踪中（近6日振幅9.0%，前段35.9%）",
+      "stop_loss": 102.9,
+      "take_profit": 128.35,
+      "suggested_pct": 0.24,
+      "metrics": {
+        "early_range_pct": 35.9,
+        "tight_range_pct": 9.0,
+        "pivot_high": 119.58,
+        "vol_ratio": 0.97
+      }
+    },
+    {
       "symbol": "300059",
       "name": "东方财富",
       "strategy_id": "dragon_momentum",
@@ -738,6 +802,26 @@
     {
       "symbol": "300750",
       "name": "宁德时代",
+      "strategy_id": "vcp_breakout",
+      "strategy_name": "米勒维尼VCP突破",
+      "action": "HOLD",
+      "score": 54.0,
+      "price": 218.38,
+      "date": "2026-12-17",
+      "reason": "形态跟踪中（近6日振幅11.4%，前段20.6%）",
+      "stop_loss": 203.09,
+      "take_profit": 253.32,
+      "suggested_pct": 0.24,
+      "metrics": {
+        "early_range_pct": 20.6,
+        "tight_range_pct": 11.4,
+        "pivot_high": 227.04,
+        "vol_ratio": 1.23
+      }
+    },
+    {
+      "symbol": "300750",
+      "name": "宁德时代",
       "strategy_id": "dragon_momentum",
       "strategy_name": "龙头强势二波",
       "action": "HOLD",
@@ -773,6 +857,66 @@
         "vol_ratio": 0.82,
         "pct_change": 3.32,
         "ma5": 338.04
+      }
+    },
+    {
+      "symbol": "300308",
+      "name": "中际旭创",
+      "strategy_id": "vcp_breakout",
+      "strategy_name": "米勒维尼VCP突破",
+      "action": "HOLD",
+      "score": 54.0,
+      "price": 380.4,
+      "date": "2026-12-17",
+      "reason": "形态跟踪中（近6日振幅14.8%，前段26.2%）",
+      "stop_loss": 353.77,
+      "take_profit": 441.26,
+      "suggested_pct": 0.24,
+      "metrics": {
+        "early_range_pct": 26.2,
+        "tight_range_pct": 14.8,
+        "pivot_high": 392.98,
+        "vol_ratio": 1.67
+      }
+    },
+    {
+      "symbol": "601127",
+      "name": "赛力斯",
+      "strategy_id": "vcp_breakout",
+      "strategy_name": "米勒维尼VCP突破",
+      "action": "HOLD",
+      "score": 54.0,
+      "price": 271.98,
+      "date": "2026-12-17",
+      "reason": "形态跟踪中（近6日振幅12.4%，前段34.0%）",
+      "stop_loss": 252.94,
+      "take_profit": 315.5,
+      "suggested_pct": 0.24,
+      "metrics": {
+        "early_range_pct": 34.0,
+        "tight_range_pct": 12.4,
+        "pivot_high": 288.22,
+        "vol_ratio": 0.8
+      }
+    },
+    {
+      "symbol": "601318",
+      "name": "中国平安",
+      "strategy_id": "vcp_breakout",
+      "strategy_name": "米勒维尼VCP突破",
+      "action": "HOLD",
+      "score": 54.0,
+      "price": 133.16,
+      "date": "2026-12-17",
+      "reason": "形态跟踪中（近6日振幅12.1%，前段32.1%）",
+      "stop_loss": 123.84,
+      "take_profit": 154.47,
+      "suggested_pct": 0.24,
+      "metrics": {
+        "early_range_pct": 32.1,
+        "tight_range_pct": 12.1,
+        "pivot_high": 136.53,
+        "vol_ratio": 1.22
       }
     },
     {
@@ -858,26 +1002,6 @@
     {
       "symbol": "002230",
       "name": "科大讯飞",
-      "strategy_id": "rsi_reversion",
-      "strategy_name": "RSI超跌均值回归",
-      "action": "HOLD",
-      "score": 50.0,
-      "price": 37.48,
-      "date": "2026-12-17",
-      "reason": "未处于超跌止跌共振区，继续观望",
-      "stop_loss": 35.79,
-      "take_profit": 40.85,
-      "suggested_pct": 0.18,
-      "metrics": {
-        "rsi6": 44.5,
-        "rsi14": 47.1,
-        "boll_lower": 35.72,
-        "boll_mid": 37.76
-      }
-    },
-    {
-      "symbol": "002230",
-      "name": "科大讯飞",
       "strategy_id": "boll_squeeze",
       "strategy_name": "布林缩口变盘突破",
       "action": "HOLD",
@@ -893,6 +1017,26 @@
         "boll_upper": 39.79,
         "vol_ratio": 0.65,
         "pct_change": 0.51
+      }
+    },
+    {
+      "symbol": "002230",
+      "name": "科大讯飞",
+      "strategy_id": "rsi_reversion",
+      "strategy_name": "RSI超跌均值回归",
+      "action": "HOLD",
+      "score": 50.0,
+      "price": 37.48,
+      "date": "2026-12-17",
+      "reason": "未处于超跌止跌共振区，继续观望",
+      "stop_loss": 35.79,
+      "take_profit": 40.85,
+      "suggested_pct": 0.18,
+      "metrics": {
+        "rsi6": 44.5,
+        "rsi14": 47.1,
+        "boll_lower": 35.72,
+        "boll_mid": 37.76
       }
     },
     {
@@ -1036,6 +1180,46 @@
       }
     },
     {
+      "symbol": "300059",
+      "name": "东方财富",
+      "strategy_id": "vcp_breakout",
+      "strategy_name": "米勒维尼VCP突破",
+      "action": "HOLD",
+      "score": 46.0,
+      "price": 19.73,
+      "date": "2026-12-17",
+      "reason": "形态跟踪中（近6日振幅10.7%，前段56.4%）",
+      "stop_loss": 18.35,
+      "take_profit": 22.89,
+      "suggested_pct": 0.24,
+      "metrics": {
+        "early_range_pct": 56.4,
+        "tight_range_pct": 10.7,
+        "pivot_high": 23.25,
+        "vol_ratio": 1.82
+      }
+    },
+    {
+      "symbol": "002594",
+      "name": "比亚迪",
+      "strategy_id": "vcp_breakout",
+      "strategy_name": "米勒维尼VCP突破",
+      "action": "HOLD",
+      "score": 46.0,
+      "price": 352.82,
+      "date": "2026-12-17",
+      "reason": "形态跟踪中（近6日振幅8.8%，前段17.7%）",
+      "stop_loss": 328.12,
+      "take_profit": 409.27,
+      "suggested_pct": 0.24,
+      "metrics": {
+        "early_range_pct": 17.7,
+        "tight_range_pct": 8.8,
+        "pivot_high": 349.59,
+        "vol_ratio": 0.82
+      }
+    },
+    {
       "symbol": "688981",
       "name": "中芯国际",
       "strategy_id": "dragon_momentum",
@@ -1134,188 +1318,70 @@
         "vol_ratio": 0.83,
         "rsi14": 50.7
       }
-    },
-    {
-      "symbol": "002594",
-      "name": "比亚迪",
-      "strategy_id": "macd_golden_cross",
-      "strategy_name": "MACD水上金叉",
-      "action": "HOLD",
-      "score": 40.0,
-      "price": 352.82,
-      "date": "2026-12-17",
-      "reason": "等待 MACD 零轴上方金叉加速信号",
-      "stop_loss": 335.18,
-      "take_profit": 398.69,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "macd": -9.571,
-        "macd_signal": -11.111,
-        "vol_ratio": 0.82,
-        "rsi14": 49.7
-      }
-    },
-    {
-      "symbol": "601318",
-      "name": "中国平安",
-      "strategy_id": "volume_breakout",
-      "strategy_name": "趋势量价突破",
-      "action": "HOLD",
-      "score": 38.0,
-      "price": 133.16,
-      "date": "2026-12-17",
-      "reason": "未满足放量突破条件，观望等待",
-      "stop_loss": 126.5,
-      "take_profit": 149.14,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "vol_ratio": 1.22,
-        "pct_change": 2.55,
-        "high20_prev": 136.53,
-        "ma10": 129.8
-      }
-    },
-    {
-      "symbol": "600030",
-      "name": "中信证券",
-      "strategy_id": "dragon_momentum",
-      "strategy_name": "龙头强势二波",
-      "action": "HOLD",
-      "score": 36.0,
-      "price": 64.56,
-      "date": "2026-12-17",
-      "reason": "等待具备强势基因的标的放量二波启动",
-      "stop_loss": 61.65,
-      "take_profit": 74.24,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "max_pct_10d": 2.37,
-        "vol_ratio": 0.62,
-        "pct_change": -0.88,
-        "ma5": 64.88
-      }
-    },
-    {
-      "symbol": "601318",
-      "name": "中国平安",
-      "strategy_id": "dragon_momentum",
-      "strategy_name": "龙头强势二波",
-      "action": "HOLD",
-      "score": 36.0,
-      "price": 133.16,
-      "date": "2026-12-17",
-      "reason": "等待具备强势基因的标的放量二波启动",
-      "stop_loss": 127.17,
-      "take_profit": 153.13,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "max_pct_10d": 3.67,
-        "vol_ratio": 1.22,
-        "pct_change": 2.55,
-        "ma5": 128.67
-      }
-    },
-    {
-      "symbol": "600519",
-      "name": "贵州茅台",
-      "strategy_id": "dragon_momentum",
-      "strategy_name": "龙头强势二波",
-      "action": "HOLD",
-      "score": 36.0,
-      "price": 1715.65,
-      "date": "2026-12-17",
-      "reason": "等待具备强势基因的标的放量二波启动",
-      "stop_loss": 1638.45,
-      "take_profit": 1973.0,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "max_pct_10d": 3.02,
-        "vol_ratio": 0.59,
-        "pct_change": 1.18,
-        "ma5": 1726.22
-      }
-    },
-    {
-      "symbol": "300059",
-      "name": "东方财富",
-      "strategy_id": "macd_golden_cross",
-      "strategy_name": "MACD水上金叉",
-      "action": "HOLD",
-      "score": 35.0,
-      "price": 19.73,
-      "date": "2026-12-17",
-      "reason": "等待 MACD 零轴上方金叉加速信号",
-      "stop_loss": 18.74,
-      "take_profit": 22.29,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "macd": -1.924,
-        "macd_signal": -1.885,
-        "vol_ratio": 1.82,
-        "rsi14": 33.4
-      }
-    },
-    {
-      "symbol": "002230",
-      "name": "科大讯飞",
-      "strategy_id": "volume_breakout",
-      "strategy_name": "趋势量价突破",
-      "action": "HOLD",
-      "score": 35.0,
-      "price": 37.48,
-      "date": "2026-12-17",
-      "reason": "未满足放量突破条件，观望等待",
-      "stop_loss": 35.61,
-      "take_profit": 41.98,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "vol_ratio": 0.65,
-        "pct_change": 0.51,
-        "high20_prev": 40.56,
-        "ma10": 37.88
-      }
-    },
-    {
-      "symbol": "000001",
-      "name": "平安银行",
-      "strategy_id": "volume_breakout",
-      "strategy_name": "趋势量价突破",
-      "action": "HOLD",
-      "score": 30.0,
-      "price": 12.22,
-      "date": "2026-12-17",
-      "reason": "未满足放量突破条件，观望等待",
-      "stop_loss": 11.61,
-      "take_profit": 13.69,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "vol_ratio": 0.83,
-        "pct_change": 1.16,
-        "high20_prev": 13.47,
-        "ma10": 12.2
-      }
     }
   ],
   "sentiment": {
-    "temperature": 59.3,
-    "regime": "震荡轮动 · 均衡出击",
-    "up_count": 7,
-    "total_count": 12,
-    "up_ratio_pct": 58.3,
-    "above_ma20_pct": 58.3,
-    "avg_pct": 0.97,
-    "suggested_max_positions": 4,
-    "suggested_position_cap_pct": 75,
-    "advice": "结构性行情，重个股轻指数，优先低吸【均线动量回踩 / MACD水上金叉】标的，不盲目追高。"
+    "trade_date": "2026-12-17",
+    "source": "model_breadth_engine",
+    "temperature": 75.9,
+    "phase_id": "main_wave",
+    "phase_name": "发酵主升期 · 积极进攻",
+    "limit_up_count": 78,
+    "limit_down_count": 14,
+    "broken_count": 22,
+    "seal_rate_pct": 78.0,
+    "max_board": 5,
+    "prev_zt_premium_pct": 1.76,
+    "hot_sectors": [
+      {
+        "name": "互联网金融",
+        "pct_change": 6.42,
+        "leader": "东方财富"
+      },
+      {
+        "name": "新能源汽车",
+        "pct_change": 3.32,
+        "leader": "比亚迪"
+      },
+      {
+        "name": "保险",
+        "pct_change": 2.55,
+        "leader": "中国平安"
+      },
+      {
+        "name": "白酒消费",
+        "pct_change": 1.56,
+        "leader": "贵州茅台"
+      },
+      {
+        "name": "银行",
+        "pct_change": 1.16,
+        "leader": "平安银行"
+      }
+    ],
+    "hot_sector_names": [
+      "互联网金融",
+      "新能源汽车",
+      "保险"
+    ],
+    "suggested_max_positions": 5,
+    "suggested_position_cap_pct": 90,
+    "advice": "连板高度打开、昨涨停正溢价！积极参与【龙头强势二波 / 趋势量价突破 / 多策略共振】主线核心。"
   },
   "resonance_opportunities": [
     {
       "symbol": "601318",
       "name": "中国平安",
+      "sector": "保险",
       "price": 133.16,
       "date": "2026-12-17",
       "resonance_count": 1,
       "is_resonance": false,
+      "in_hot_sector": true,
+      "rps20": 54.5,
+      "rps50": 90.9,
+      "ret20_pct": 5.04,
+      "tags": "🚀主线:保险",
       "composite_score": 100.0,
       "strategies": [
         "均线动量回踩"

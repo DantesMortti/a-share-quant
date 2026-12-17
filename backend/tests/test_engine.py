@@ -28,17 +28,26 @@ def test_a_share_fee_calculation():
 
 
 def test_strategies_scan_and_backtest():
-    signals = scan_signals()
-    assert len(signals) >= 72  # 12只标的 x 6个短线策略
+    from app.market_regime import regime_engine
+    from app.risk_manager import (
+        calc_atr_stop_loss,
+        calc_risk_parity_quantity,
+        evaluate_master_exit,
+    )
+    from app.strategies.registry import compute_rps_rankings
 
-    res = run_backtest("dragon_momentum", days=90, initial_cash=300_000.0)
-    assert res["strategy_id"] == "dragon_momentum"
+    signals = scan_signals()
+    assert len(signals) >= 84  # 12只标的 x 7个短线策略
+
+    res = run_backtest("vcp_breakout", days=90, initial_cash=300_000.0)
+    assert res["strategy_id"] == "vcp_breakout"
     assert res["trading_days"] > 30
     assert len(res["equity_curve"]) == res["trading_days"]
 
     comp = compare_all_strategies(days=90, initial_cash=300_000.0)
-    assert len(comp["results"]) == 6
+    assert len(comp["results"]) == 7
     assert comp["best_strategy_id"] in {
+        "vcp_breakout",
         "volume_breakout",
         "ma_pullback",
         "rsi_reversion",
@@ -46,6 +55,34 @@ def test_strategies_scan_and_backtest():
         "macd_golden_cross",
         "boll_squeeze",
     }
+
+    # 验证全市场情绪周期与主线板块引擎
+    regime = regime_engine.get_market_regime(force_refresh=True)
+    assert 0 <= regime["temperature"] <= 100
+    assert regime["phase_id"] in {"ice_point", "ignition", "main_wave", "climax", "ebbing"}
+    assert len(regime["hot_sectors"]) >= 1
+
+    # 验证欧奈尔 RPS 相对强度
+    rps = compute_rps_rankings()
+    assert len(rps) == 12
+    assert any(v["rps20"] == 100.0 for v in rps.values())
+
+    # 验证大师级四维风控（ATR动态止损 + 风险平价 + 保本 + 追踪止盈 + 3日时间止损）
+    sl = calc_atr_stop_loss(100.0, atr14=2.5)
+    assert 92.0 <= sl <= 97.2
+    qty = calc_risk_parity_quantity(300_000.0, 300_000.0, 100.0, sl)
+    assert qty >= 100 and qty % 100 == 0
+
+    # +12% 上涨后回撤触发移动追踪止盈
+    pos_trail = {"avg_cost": 100.0, "highest_price": 115.0, "holding_days": 2, "stop_loss": 95.0}
+    reason, upd = evaluate_master_exit(pos_trail, close=110.0, ma5=112.0)
+    assert reason is not None and "追踪止盈" in reason
+    assert upd["risk_stage"] == "🚀追踪止盈中"
+
+    # 持有3日横盘滞涨触发时间止损
+    pos_time = {"avg_cost": 100.0, "highest_price": 101.2, "holding_days": 3, "stop_loss": 95.0}
+    reason_t, _ = evaluate_master_exit(pos_time, close=100.5, ma5=100.4)
+    assert reason_t is not None and "时间止损" in reason_t
 
     # 验证盘中快照与分时走势接口
     snap = market_data.get_intraday_quotes(["300059", "601318"])

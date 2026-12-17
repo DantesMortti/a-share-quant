@@ -2,6 +2,7 @@ from typing import Any, Dict, List, Optional
 
 from ..config import DEFAULT_WATCHLIST
 from ..data_provider import market_data
+from ..market_regime import regime_engine
 from ..models import StrategyMeta, StrategySignal
 from .base import BaseStrategy
 from .boll_squeeze import BollSqueezeStrategy
@@ -9,15 +10,17 @@ from .dragon_momentum import DragonMomentumStrategy
 from .ma_pullback import MAPullbackStrategy
 from .macd_golden_cross import MACDGoldenCrossStrategy
 from .rsi_reversion import RSIReversionStrategy
+from .vcp_breakout import VCPBreakoutStrategy
 from .volume_breakout import VolumeBreakoutStrategy
 
 STRATEGIES: Dict[str, BaseStrategy] = {
+    "vcp_breakout": VCPBreakoutStrategy(),
     "volume_breakout": VolumeBreakoutStrategy(),
-    "ma_pullback": MAPullbackStrategy(),
-    "rsi_reversion": RSIReversionStrategy(),
     "dragon_momentum": DragonMomentumStrategy(),
+    "ma_pullback": MAPullbackStrategy(),
     "macd_golden_cross": MACDGoldenCrossStrategy(),
     "boll_squeeze": BollSqueezeStrategy(),
+    "rsi_reversion": RSIReversionStrategy(),
 }
 
 
@@ -29,6 +32,52 @@ def get_strategy(strategy_id: str) -> BaseStrategy:
     if strategy_id not in STRATEGIES:
         raise ValueError(f"未知策略 ID: {strategy_id}")
     return STRATEGIES[strategy_id]
+
+
+def compute_rps_rankings(symbols: Optional[List[str]] = None) -> Dict[str, Dict[str, float]]:
+    """
+    欧奈尔 RPS 相对强度评分 (0 ~ 100)：
+    计算标的近 20 日 / 50 日相对涨幅在股票池中的百分位排名，自动锁定市场前排强势股。
+    """
+    target_symbols = symbols or [item["symbol"] for item in DEFAULT_WATCHLIST]
+    ret20_list: List[tuple] = []
+    ret50_list: List[tuple] = []
+
+    for sym in target_symbols:
+        df, _ = market_data.get_daily_bars(sym, days=65)
+        if len(df) < 15:
+            continue
+        last_close = float(df.iloc[-1]["close"])
+        c20 = float(df.iloc[max(0, len(df) - 21)]["close"])
+        c50 = float(df.iloc[max(0, len(df) - 51)]["close"])
+        r20 = (last_close / c20 - 1.0) * 100.0 if c20 > 0 else 0.0
+        r50 = (last_close / c50 - 1.0) * 100.0 if c50 > 0 else 0.0
+        ret20_list.append((sym, r20))
+        ret50_list.append((sym, r50))
+
+    def _to_percentile(items: List[tuple]) -> Dict[str, float]:
+        if not items:
+            return {}
+        ordered = sorted(items, key=lambda x: x[1])
+        n = len(ordered)
+        res = {}
+        for rank, (sym, _) in enumerate(ordered):
+            pct = 100.0 if n == 1 else round((rank / (n - 1)) * 100.0, 1)
+            res[sym] = pct
+        return res
+
+    rps20 = _to_percentile(ret20_list)
+    rps50 = _to_percentile(ret50_list)
+    ret20_map = dict(ret20_list)
+
+    out: Dict[str, Dict[str, float]] = {}
+    for sym in target_symbols:
+        out[sym] = {
+            "rps20": rps20.get(sym, 50.0),
+            "rps50": rps50.get(sym, 50.0),
+            "ret20_pct": round(ret20_map.get(sym, 0.0), 2),
+        }
+    return out
 
 
 def scan_signals(
@@ -55,82 +104,27 @@ def scan_signals(
 
 
 def compute_market_sentiment(symbols: Optional[List[str]] = None) -> Dict[str, Any]:
+    """返回全市场真实情绪周期（涨跌停、封板率、连板高度、昨涨停溢价、主线板块 Top 5）。"""
+    return regime_engine.get_market_regime()
+
+
+def scan_resonance_opportunities(
+    symbols: Optional[List[str]] = None,
+    hot_sectors: Optional[List[str]] = None,
+) -> List[Dict[str, Any]]:
     """
-    智能市场情绪温度计 (0 ~ 100)：
-    基于股票池上涨家数比例、站上20日均线比例、平均涨跌幅及强势股占比，
-    自动给出当日市场温度与智能仓位风控建议。
+    V2.0 智能大师级选股雷达：
+    - 7 大短线策略共振加权（>=2 策略同时 BUY 标记为【🔥 多策略共振】）
+    - 叠加【欧奈尔 RPS20 相对强度】过滤（RPS20 >= 75 加分，弱势股降权）
+    - 叠加【主线板块共振】（所属板块命中当日主线 Top 3 加分）
     """
     target_symbols = symbols or [item["symbol"] for item in DEFAULT_WATCHLIST]
-    up_cnt = 0
-    above_ma20_cnt = 0
-    strong_cnt = 0
-    pcts: List[float] = []
+    if hot_sectors is None:
+        hot_sectors = regime_engine.get_market_regime().get("hot_sector_names", [])
 
-    for sym in target_symbols:
-        df, _ = market_data.get_daily_bars(sym, days=30)
-        if df.empty:
-            continue
-        last = df.iloc[-1]
-        pct = float(last["pct_change"])
-        pcts.append(pct)
-        if pct > 0:
-            up_cnt += 1
-        if float(last["close"]) >= float(last["ma20"]):
-            above_ma20_cnt += 1
-        if pct >= 3.0:
-            strong_cnt += 1
+    rps_map = compute_rps_rankings(target_symbols)
+    all_sigs = scan_signals(strategy_id=None, symbols=target_symbols)
 
-    total = max(len(pcts), 1)
-    up_ratio = up_cnt / total
-    ma20_ratio = above_ma20_cnt / total
-    strong_ratio = strong_cnt / total
-    avg_pct = sum(pcts) / total
-
-    # 综合温度 0 ~ 100
-    score = up_ratio * 42.0 + ma20_ratio * 35.0 + strong_ratio * 15.0 + max(-2.0, min(2.0, avg_pct)) * 4.0 + 8.0
-    temperature = round(max(0.0, min(100.0, score)), 1)
-
-    if temperature >= 72:
-        regime = "强势主升 · 积极进攻"
-        suggested_max_pos = 5
-        suggested_position_cap = 90
-        advice = "赚钱效应强，优先关注【趋势量价突破 / 龙头强势二波 / 布林缩口突破】共振标的。"
-    elif temperature >= 50:
-        regime = "震荡轮动 · 均衡出击"
-        suggested_max_pos = 4
-        suggested_position_cap = 75
-        advice = "结构性行情，重个股轻指数，优先低吸【均线动量回踩 / MACD水上金叉】标的，不盲目追高。"
-    elif temperature >= 32:
-        regime = "分化偏弱 · 精选防守"
-        suggested_max_pos = 3
-        suggested_position_cap = 50
-        advice = "短线接力溢价下降，收缩仓位，优先关注【RSI超跌均值回归】与多策略共振的高胜率机会。"
-    else:
-        regime = "情绪冰点 · 严控回撤"
-        suggested_max_pos = 2
-        suggested_position_cap = 30
-        advice = "市场普遍走弱，严守止损纪律，以现金为主，仅轻仓博弈深度超跌反抽。"
-
-    return {
-        "temperature": temperature,
-        "regime": regime,
-        "up_count": up_cnt,
-        "total_count": total,
-        "up_ratio_pct": round(up_ratio * 100.0, 1),
-        "above_ma20_pct": round(ma20_ratio * 100.0, 1),
-        "avg_pct": round(avg_pct, 2),
-        "suggested_max_positions": suggested_max_pos,
-        "suggested_position_cap_pct": suggested_position_cap,
-        "advice": advice,
-    }
-
-
-def scan_resonance_opportunities(symbols: Optional[List[str]] = None) -> List[Dict[str, Any]]:
-    """
-    智能多策略共振融合选股：
-    对同一只标的汇总 6 大短线策略的信号，若被 >=2 个策略同时触发 BUY 则标记为【多策略共振】并给予加权加分。
-    """
-    all_sigs = scan_signals(strategy_id=None, symbols=symbols)
     by_symbol: Dict[str, List[StrategySignal]] = {}
     for s in all_sigs:
         by_symbol.setdefault(s.symbol, []).append(s)
@@ -144,16 +138,48 @@ def scan_resonance_opportunities(symbols: Optional[List[str]] = None) -> List[Di
         buys.sort(key=lambda x: -x.score)
         top = buys[0]
         resonance_count = len(buys)
-        # 多策略共振加权评分（每多1个策略共振 +8 分，封顶 100）
-        composite_score = round(min(100.0, top.score + (resonance_count - 1) * 8.0), 1)
+
+        meta = market_data.get_stock_meta(sym)
+        sector = meta.get("sector", "综合")
+        in_hot_sector = any(h and (h in sector or sector in h) for h in hot_sectors)
+
+        rps_info = rps_map.get(sym, {"rps20": 50.0, "rps50": 50.0, "ret20_pct": 0.0})
+        rps20 = rps_info["rps20"]
+        rps50 = rps_info["rps50"]
+
+        # 综合打分：基础分 + 多策略共振(+8/个) + 主线板块(+7) + RPS强势(+6) / 弱势降权(-8)
+        bonus = (resonance_count - 1) * 8.0
+        if in_hot_sector:
+            bonus += 7.0
+        if rps20 >= 75.0:
+            bonus += 6.0
+        elif rps20 < 30.0 and top.strategy_id != "rsi_reversion":
+            bonus -= 8.0
+
+        composite_score = round(min(100.0, max(0.0, top.score + bonus)), 1)
+
+        tags = []
+        if resonance_count >= 2:
+            tags.append(f"🔥{resonance_count}策略共振")
+        if in_hot_sector:
+            tags.append(f"🚀主线:{sector}")
+        if rps20 >= 75.0:
+            tags.append(f"⚡RPS强({rps20:.0f})")
+
         ranked.append(
             {
                 "symbol": sym,
                 "name": top.name,
+                "sector": sector,
                 "price": top.price,
                 "date": top.date,
                 "resonance_count": resonance_count,
                 "is_resonance": resonance_count >= 2,
+                "in_hot_sector": in_hot_sector,
+                "rps20": rps20,
+                "rps50": rps50,
+                "ret20_pct": rps_info["ret20_pct"],
+                "tags": " ".join(tags) if tags else "⭐单策略买点",
                 "composite_score": composite_score,
                 "strategies": [b.strategy_name for b in buys],
                 "primary_strategy_id": top.strategy_id,
@@ -165,5 +191,5 @@ def scan_resonance_opportunities(symbols: Optional[List[str]] = None) -> List[Di
             }
         )
 
-    ranked.sort(key=lambda x: (-x["resonance_count"], -x["composite_score"]))
+    ranked.sort(key=lambda x: (-x["composite_score"], -x["resonance_count"], -x["rps20"]))
     return ranked

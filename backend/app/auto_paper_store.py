@@ -17,6 +17,11 @@ from .config import (
     TRANSFER_FEE_RATE,
 )
 from .data_provider import market_data
+from .risk_manager import (
+    calc_atr_stop_loss,
+    calc_risk_parity_quantity,
+    evaluate_master_exit,
+)
 from .strategies.registry import (
     compute_market_sentiment,
     scan_resonance_opportunities,
@@ -158,10 +163,12 @@ def run_daily_auto_session(
     if advance_if_same_day and acc.get("last_run_date") == cur_date:
         cur_date = market_data.advance_next_trading_day()
 
-    # 跨交易日解冻 T+1
-    if acc.get("last_run_date") and cur_date > acc["last_run_date"]:
+    # 跨交易日解冻 T+1 并递增持有交易日数
+    is_new_day = bool(acc.get("last_run_date") and cur_date > acc["last_run_date"])
+    if is_new_day:
         for pos in state["positions"]:
             pos["frozen_qty"] = 0
+            pos["holding_days"] = int(pos.get("holding_days", 0)) + 1
 
     # 发现全盘候选标的
     candidates = discover_full_market_candidates(limit=20) if use_full_market else list(DEFAULT_WATCHLIST)
@@ -194,23 +201,31 @@ def run_daily_auto_session(
     now_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     actions_log: List[str] = []
 
-    # 1. 处理现有持仓卖出
+    # 1. 处理现有持仓卖出（大师级四维出场：ATR动态止损 + 移动追踪止盈 + 3日时间止损 + 策略SELL）
     remaining_positions: List[Dict[str, Any]] = []
     for pos in state["positions"]:
         sym = pos["symbol"]
-        last_price, prev_close, _ = market_data.get_latest_price(sym)
+        df_pos, _ = market_data.get_daily_bars(sym, days=30)
+        last_row = df_pos.iloc[-1]
+        prev_row = df_pos.iloc[-2] if len(df_pos) >= 2 else last_row
+        last_price = float(last_row["close"])
+        prev_close = float(prev_row["close"])
+        ma5 = float(last_row.get("ma5", last_price))
+
         qty = int(pos["total_qty"])
         frozen = int(pos.get("frozen_qty", 0))
         avail = max(0, qty - frozen)
 
         sell_reason = None
         if avail > 0 and not is_limit_down(last_price, prev_close, sym):
-            if pos.get("stop_loss") and last_price <= float(pos["stop_loss"]):
-                sell_reason = f"[自动风控止损] 跌破止损价 ¥{pos['stop_loss']:.2f}"
-            elif pos.get("take_profit") and last_price >= float(pos["take_profit"]):
-                sell_reason = f"[自动风控止盈] 达到止盈价 ¥{pos['take_profit']:.2f}"
-            elif sym in sell_signal_map:
+            sell_reason, risk_updates = evaluate_master_exit(pos, close=last_price, ma5=ma5)
+            pos.update(risk_updates)
+            if not sell_reason and sym in sell_signal_map:
                 sell_reason = f"[{sell_signal_map[sym].strategy_name}] {sell_signal_map[sym].reason}"
+        else:
+            # 即便今日 T+1 冻结，仍更新最高价与风控阶段状态
+            _, risk_updates = evaluate_master_exit(pos, close=last_price, ma5=ma5)
+            pos.update(risk_updates)
 
         if sell_reason and avail > 0:
             amount = round(avail * last_price, 2)
@@ -275,12 +290,23 @@ def run_daily_auto_session(
     )
 
     for sig in buy_candidates[:slots]:
-        last_price, prev_close, _ = market_data.get_latest_price(sig.symbol)
+        df_b, _ = market_data.get_daily_bars(sig.symbol, days=30)
+        last_b = df_b.iloc[-1]
+        prev_b = df_b.iloc[-2] if len(df_b) >= 2 else last_b
+        last_price = float(last_b["close"])
+        prev_close = float(prev_b["close"])
+        atr14 = float(last_b.get("atr14", last_price * 0.025))
         if is_limit_up(last_price, prev_close, sig.symbol):
             continue
-        budget = min(cash * 0.99, target_budget)
-        lots = int(budget // (last_price * LOT_SIZE))
-        qty = lots * LOT_SIZE
+
+        smart_sl = calc_atr_stop_loss(last_price, atr14, fallback_pct=float(cfg["stop_loss_pct"]))
+        qty = calc_risk_parity_quantity(
+            total_equity=est_equity,
+            available_cash=cash,
+            entry_price=last_price,
+            stop_loss=smart_sl,
+            max_position_pct=position_pct,
+        )
         if qty < LOT_SIZE:
             continue
 
@@ -288,7 +314,7 @@ def run_daily_auto_session(
         fee = calc_trade_fee("BUY", amount)
         total_cost = round(amount + fee, 2)
         if cash < total_cost:
-            qty = max(0, (lots - 1) * LOT_SIZE)
+            qty = max(0, qty - LOT_SIZE)
             if qty < LOT_SIZE:
                 continue
             amount = round(qty * last_price, 2)
@@ -297,7 +323,6 @@ def run_daily_auto_session(
 
         cash = round(cash - total_cost, 2)
         avg_cost = round(total_cost / qty, 4)
-        sl = sig.stop_loss or round(last_price * (1.0 - float(cfg["stop_loss_pct"])), 2)
         tp = sig.take_profit or round(last_price * (1.0 + float(cfg["take_profit_pct"])), 2)
 
         state["positions"].append(
@@ -309,12 +334,15 @@ def run_daily_auto_session(
                 "available_qty": 0,
                 "avg_cost": avg_cost,
                 "last_price": round(last_price, 2),
+                "highest_price": round(last_price, 2),
+                "holding_days": 0,
+                "risk_stage": "正常风控",
                 "market_value": amount,
                 "unrealized_pnl": round(amount - total_cost, 2),
                 "pnl_pct": round(((amount - total_cost) / total_cost) * 100.0, 2),
                 "strategy_id": sig.strategy_id,
                 "strategy_name": sig.strategy_name,
-                "stop_loss": sl,
+                "stop_loss": smart_sl,
                 "take_profit": tp,
                 "buy_date": cur_date,
             }

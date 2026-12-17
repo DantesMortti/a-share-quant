@@ -35,7 +35,7 @@ from app.strategies.registry import (  # noqa: E402
 )
 
 st.set_page_config(
-    page_title="A股短线量化智能模拟盘 (30W · 万0.854免5 · 0印花税)",
+    page_title="A股短线大师量化系统 V2.0 (30W · 万0.854免5 · 0印花税)",
     page_icon="📈",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -327,11 +327,11 @@ def main() -> None:
         )
 
         st.markdown("---")
-        st.subheader("🤖 6策略智能调仓")
+        st.subheader("🤖 7策略大师级调仓")
         strat_choice = st.selectbox(
             "自动调仓模式",
             options=["ALL"] + [s.id for s in strategies],
-            format_func=lambda x: "🔥 6策略共振 + 情绪风控（推荐）" if x == "ALL" else strat_map[x].name,
+            format_func=lambda x: "🔥 7策略共振 + RPS + 情绪周期（推荐）" if x == "ALL" else strat_map[x].name,
         )
         use_full_market = st.checkbox("启用全盘活跃股扫描 (AKShare)", value=True)
 
@@ -367,11 +367,12 @@ def main() -> None:
 
         st.markdown("---")
         st.caption(
-            f"**实盘级交易参数**\n\n"
+            f"**V2.0 大师级交易与风控模型**\n\n"
             f"- 初始资金：`¥{INITIAL_CASH:,.0f}`\n"
             f"- 佣金率：`万{COMMISSION_RATE * 10000:.3f}`（**免5**，最低 `¥{MIN_COMMISSION:.0f}`）\n"
-            f"- 过户费：`万{TRANSFER_FEE_RATE * 10000:.1f}`（双边）\n"
-            f"- 卖出印花税：**`{STAMP_TAX_RATE * 10000:.0f}`（免印花税）**\n"
+            f"- 过户费：`万{TRANSFER_FEE_RATE * 10000:.1f}` | 卖出印花税：**`0`**\n"
+            f"- 仓位管理：`ATR风险平价`（单笔最大风险 ≤ 1.8%）\n"
+            f"- 动态出场：`ATR止损` + `+6%保本` + `+10%移动追踪止盈` + `3日横盘时间止损`\n"
             f"- 云端定时：`GitHub Actions` 每个交易日 **10:30 / 14:35 / 15:15** 自动运行"
         )
 
@@ -381,41 +382,53 @@ def main() -> None:
         market_data.mode, market_data.sim_step_count
     )
 
-    # ==================== 顶部概览与智能情绪条 ====================
-    st.title("📈 A股短线量化 · 盘中监控 & 自动模拟盘")
+    # ==================== 顶部概览与养家全市场情绪周期面板 ====================
+    st.title("📈 A股短线大师量化系统 V2.0")
     st.markdown(
         f"""
         <div>
             <span class="badge-rule">初始资金 ¥{acc['initial_cash']:,.0f}</span>
-            <span class="badge-rule">佣金万0.854 · 免5</span>
-            <span class="badge-hot">卖出 0 印花税</span>
-            <span class="badge-rule">6大短线策略共振</span>
-            <span class="badge-rule">云端定时: 10:30 / 14:35 / 15:15</span>
+            <span class="badge-rule">万0.854免5 · 0印花税</span>
+            <span class="badge-hot">7大策略共振 + VCP/RPS</span>
+            <span class="badge-rule">ATR动态风控 + 移动追踪止盈 + 3日时间止损</span>
             <span class="badge-rule">最近结算: {acc.get('last_run_date') or '--'}</span>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    # 智能市场温度与策略建议卡片
+    hot_sectors_html = "".join(
+        f"<span class='badge-hot'>🚀 {sec['name']} {sec['pct_change']:+.2f}%</span>"
+        for sec in sentiment.get("hot_sectors", [])[:5]
+    )
+    prem = sentiment.get("prev_zt_premium_pct", 0.0)
+    prem_color = "#ef4444" if prem >= 0 else "#22c55e"
+    regime_src = "AKShare全市场实时" if sentiment.get("source") == "akshare_full_market" else "多维广度情绪模型"
+
     st.markdown(
         f"""
         <div class="ai-box">
             <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;align-items:center;">
                 <div>
-                    <span style="font-size:13px;color:#94a3b8;">🧠 智能市场情绪温度计</span>
-                    <div style="font-size:18px;font-weight:700;color:#f8fafc;margin-top:2px;">
-                        {sentiment['temperature']} 分 · {sentiment['regime']}
+                    <span style="font-size:12px;color:#94a3b8;">🧠 养家全市场情绪周期中枢 [{regime_src}]</span>
+                    <div style="font-size:19px;font-weight:700;color:#f8fafc;margin-top:2px;">
+                        {sentiment['temperature']} 分 · {sentiment['phase_name']}
                     </div>
                 </div>
-                <div style="font-size:12px;color:#cbd5e1;">
-                    上涨占比 <b>{sentiment['up_ratio_pct']}%</b> ({sentiment['up_count']}/{sentiment['total_count']}) ·
-                    站上MA20 <b>{sentiment['above_ma20_pct']}%</b> ·
-                    建议仓位上限 <b>{sentiment['suggested_position_cap_pct']}%</b> (≤{sentiment['suggested_max_positions']}只)
+                <div style="font-size:12px;color:#cbd5e1;display:flex;flex-wrap:wrap;gap:14px;">
+                    <span>涨停 <b style="color:#ef4444;">{sentiment['limit_up_count']}</b> / 跌停 <b style="color:#22c55e;">{sentiment['limit_down_count']}</b></span>
+                    <span>封板率 <b>{sentiment['seal_rate_pct']}%</b></span>
+                    <span>最高连板 <b style="color:#f59e0b;">{sentiment['max_board']}板</b></span>
+                    <span>昨涨停溢价 <b style="color:{prem_color};">{prem:+.2f}%</b></span>
+                    <span>建议仓位上限 <b>{sentiment['suggested_position_cap_pct']}%</b> (≤{sentiment['suggested_max_positions']}只)</span>
                 </div>
             </div>
-            <div style="font-size:12px;color:#93c5fd;margin-top:6px;">
-                💡 AI 操盘建议：{sentiment['advice']}
+            <div style="margin-top:8px;font-size:12px;color:#93c5fd;">
+                💡 周期操盘指令：{sentiment['advice']}
+            </div>
+            <div style="margin-top:8px;">
+                <span style="font-size:12px;color:#94a3b8;margin-right:6px;">今日主线板块 Top 5：</span>
+                {hot_sectors_html}
             </div>
         </div>
         """,
@@ -436,9 +449,9 @@ def main() -> None:
         [
             "🔴 盘中实时变化",
             "📊 自动模拟盘实况",
-            "🔥 6策略共振选股台",
+            "🔥 7策略共振 + RPS/主线",
             "🕯️ K线与买卖点",
-            "🏆 6策略回测对比",
+            "🏆 7策略大师风控回测",
         ]
     )
 
@@ -573,38 +586,26 @@ def main() -> None:
                 )
                 st.plotly_chart(fig_eq, use_container_width=True)
 
-            st.subheader("当前持仓明细（T+1 / 止损止盈）")
+            st.subheader("当前持仓明细（ATR止损 / 移动追踪止盈 / 持有天数）")
             if state["positions"]:
-                pos_df = pd.DataFrame(state["positions"])[
+                pos_df = pd.DataFrame(
                     [
-                        "symbol",
-                        "name",
-                        "total_qty",
-                        "available_qty",
-                        "frozen_qty",
-                        "avg_cost",
-                        "last_price",
-                        "unrealized_pnl",
-                        "pnl_pct",
-                        "stop_loss",
-                        "take_profit",
-                        "strategy_name",
+                        {
+                            "代码": p["symbol"],
+                            "名称": p["name"],
+                            "持仓/可卖": f"{p['total_qty']} / {p['available_qty']}",
+                            "持有天数": f"{p.get('holding_days', 0)}天",
+                            "成本": round(float(p["avg_cost"]), 2),
+                            "最新价": p["last_price"],
+                            "最高价": p.get("highest_price", p["last_price"]),
+                            "浮盈(元)": p["unrealized_pnl"],
+                            "收益(%)": p["pnl_pct"],
+                            "动态止损线": p.get("stop_loss", "-"),
+                            "风控状态": p.get("risk_stage", "正常风控"),
+                            "来源策略": p.get("strategy_name", ""),
+                        }
+                        for p in state["positions"]
                     ]
-                ].rename(
-                    columns={
-                        "symbol": "代码",
-                        "name": "名称",
-                        "total_qty": "持仓",
-                        "available_qty": "可卖",
-                        "frozen_qty": "T+1冻",
-                        "avg_cost": "成本",
-                        "last_price": "最新价",
-                        "unrealized_pnl": "浮盈(元)",
-                        "pnl_pct": "收益(%)",
-                        "stop_loss": "止损价",
-                        "take_profit": "止盈价",
-                        "strategy_name": "策略",
-                    }
                 )
                 st.dataframe(pos_df, use_container_width=True, hide_index=True)
             else:
@@ -642,21 +643,23 @@ def main() -> None:
             else:
                 st.info("暂无成交记录。")
 
-    # ==================== Tab 3: 6策略共振选股台 ====================
+    # ==================== Tab 3: 7策略共振 + RPS + 主线板块选股台 ====================
     with tab_signals:
-        st.subheader("🔥 多策略共振高胜率选股雷达")
+        st.subheader("🔥 V2.0 智能大师选股雷达（7策略共振 + 欧奈尔RPS + 主线板块）")
         if resonance_ops:
             res_df = pd.DataFrame(
                 [
                     {
-                        "共振等级": f"🔥 {r['resonance_count']}策略共振" if r["is_resonance"] else "⭐ 单策略买点",
+                        "共振与主线标签": r.get("tags", "⭐单策略买点"),
                         "代码": r["symbol"],
                         "名称": r["name"],
+                        "板块": r.get("sector", ""),
                         "综合评分": r["composite_score"],
+                        "RPS20": r.get("rps20", 50.0),
+                        "20日涨幅(%)": r.get("ret20_pct", 0.0),
                         "现价": r["price"],
                         "触发策略组合": " + ".join(r["strategies"]),
-                        "建议止损": r["stop_loss"],
-                        "建议止盈": r["take_profit"],
+                        "ATR止损参考": r["stop_loss"],
                         "共振逻辑": r["reason"],
                     }
                     for r in resonance_ops
@@ -667,7 +670,7 @@ def main() -> None:
             st.info("当前观察池暂无触发 BUY 的标的，可等待下一个交易日或切换策略查看。")
 
         st.markdown("---")
-        st.subheader("内置 6 大 A 股短线量化策略说明书")
+        st.subheader("内置 7 大 A 股短线量化策略说明书")
         for row_idx in range(0, len(strategies), 3):
             cols = st.columns(3)
             for j, s in enumerate(strategies[row_idx : row_idx + 3]):
@@ -754,8 +757,8 @@ def main() -> None:
         bt_tp = b4.number_input("止盈(%)", min_value=3.0, max_value=50.0, value=12.0, step=1.0)
         bt_maxpos = b5.number_input("最大持股数", min_value=1, max_value=8, value=4, step=1)
 
-        if st.button("🚀 运行 6 大短线策略横向对比回测（万0.854免5 · 0印花税）", type="primary"):
-            with st.spinner("正在执行 6 大短线策略严格 T+1 组合回测..."):
+        if st.button("🚀 运行 7 大短线策略横向对比回测（ATR风控 + 移动止盈 + 3日时间止损）", type="primary"):
+            with st.spinner("正在执行 7 大短线策略大师级四维风控回测..."):
                 comp = cached_compare_backtest(
                     int(bt_days),
                     float(bt_cash),
@@ -770,6 +773,7 @@ def main() -> None:
         if comp:
             fig_bt = go.Figure()
             colors = {
+                "vcp_breakout": "#facc15",
                 "volume_breakout": "#ef4444",
                 "ma_pullback": "#38bdf8",
                 "rsi_reversion": "#f59e0b",
