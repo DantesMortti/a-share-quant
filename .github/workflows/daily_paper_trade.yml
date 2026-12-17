@@ -50,7 +50,18 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          SESSION_ARG="${{ github.event.inputs.session || 'auto' }}"
+          # 按 cron 表达式精准绑定时段，彻底防止 GitHub Actions 调度延迟导致时段错乱或重复发送盘后战报
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            case "${{ github.event.schedule }}" in
+              "30 2 * * 1-5") SESSION_ARG="morning" ;;
+              "35 6 * * 1-5") SESSION_ARG="tail" ;;
+              "15 7 * * 1-5") SESSION_ARG="close" ;;
+              *) SESSION_ARG="auto" ;;
+            esac
+          else
+            SESSION_ARG="${{ github.event.inputs.session || 'close' }}"
+          fi
+          echo "Resolved session mode: $SESSION_ARG"
           if [ "${{ github.event.inputs.sim_only }}" = "true" ]; then
             python scripts/daily_auto_run.py --sim-only --notify --session "$SESSION_ARG"
           else

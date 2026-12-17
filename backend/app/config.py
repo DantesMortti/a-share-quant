@@ -6,6 +6,12 @@ DATA_DIR = BASE_DIR / "data"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DATA_DIR / "paper_trading.db"
 
+# 系统全局唯一版本与同步仓库标准常量（Single Source of Truth）
+APP_VERSION = "V3.0"
+APP_SEMVER = "3.0.0"
+GITHUB_REPO = "DantesMortti/a-share-quant"
+GITHUB_BRANCH = "main"
+
 # A股默认交易规则配置
 INITIAL_CASH = 300_000.0          # 模拟盘默认初始资金 30万
 COMMISSION_RATE = 0.0000854       # 佣金万0.854

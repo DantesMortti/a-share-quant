@@ -1,15 +1,19 @@
 import json
 import logging
+import urllib.request
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from .backtest import calc_trade_fee, is_limit_down, is_limit_up
 from .config import (
+    APP_VERSION,
     COMMISSION_RATE,
     DEFAULT_STOP_LOSS_PCT,
     DEFAULT_TAKE_PROFIT_PCT,
     DEFAULT_WATCHLIST,
+    GITHUB_BRANCH,
+    GITHUB_REPO,
     INITIAL_CASH,
     LOT_SIZE,
     MIN_COMMISSION,
@@ -37,20 +41,25 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 STATE_FILE = REPO_ROOT / "data" / "paper_state.json"
 
 
+def _standard_config(initial_cash: float = INITIAL_CASH) -> Dict[str, Any]:
+    return {
+        "app_version": APP_VERSION,
+        "initial_cash": float(initial_cash),
+        "commission_rate": COMMISSION_RATE,
+        "min_commission": MIN_COMMISSION,
+        "stamp_tax_rate": STAMP_TAX_RATE,
+        "transfer_fee_rate": TRANSFER_FEE_RATE,
+        "max_positions": 4,
+        "position_pct": 0.24,
+        "stop_loss_pct": DEFAULT_STOP_LOSS_PCT,
+        "take_profit_pct": DEFAULT_TAKE_PROFIT_PCT,
+        "strategy_mode": "multi_ensemble",
+    }
+
+
 def _default_state(initial_cash: float = INITIAL_CASH) -> Dict[str, Any]:
     return {
-        "config": {
-            "initial_cash": float(initial_cash),
-            "commission_rate": COMMISSION_RATE,
-            "min_commission": MIN_COMMISSION,
-            "stamp_tax_rate": STAMP_TAX_RATE,
-            "transfer_fee_rate": TRANSFER_FEE_RATE,
-            "max_positions": 4,
-            "position_pct": 0.24,
-            "stop_loss_pct": DEFAULT_STOP_LOSS_PCT,
-            "take_profit_pct": DEFAULT_TAKE_PROFIT_PCT,
-            "strategy_mode": "multi_ensemble",
-        },
+        "config": _standard_config(initial_cash),
         "account": {
             "initial_cash": float(initial_cash),
             "cash": float(initial_cash),
@@ -58,27 +67,72 @@ def _default_state(initial_cash: float = INITIAL_CASH) -> Dict[str, Any]:
             "total_equity": float(initial_cash),
             "total_pnl": 0.0,
             "total_return_pct": 0.0,
+            "position_ratio_pct": 0.0,
             "last_run_date": "",
             "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "data_mode": market_data.mode,
+            "scanned_count": 0,
         },
         "positions": [],
         "trades": [],
         "equity_history": [],
         "run_logs": [],
         "latest_signals": [],
+        "daily_reviews": [],
+        "strategy_weights": {},
     }
 
 
 def load_paper_state(state_file: Path = STATE_FILE) -> Dict[str, Any]:
     if state_file.exists():
         try:
-            return json.loads(state_file.read_text(encoding="utf-8"))
+            state = json.loads(state_file.read_text(encoding="utf-8"))
+            # 自动与最新 config.py 标准配置对齐，杜绝旧版本费率/版本号残留
+            init_cash = float(state.get("account", {}).get("initial_cash", INITIAL_CASH))
+            state["config"] = _standard_config(init_cash)
+            state.setdefault("daily_reviews", [])
+            state.setdefault("strategy_weights", {})
+            return state
         except Exception as exc:
             logger.warning("Failed to parse %s: %s. Re-initializing.", state_file, exc)
     state = _default_state(INITIAL_CASH)
     save_paper_state(state, state_file)
     return state
+
+
+def sync_state_from_github(
+    state_file: Path = STATE_FILE,
+    repo: str = GITHUB_REPO,
+    branch: str = GITHUB_BRANCH,
+    force: bool = False,
+) -> Tuple[bool, str]:
+    """
+    保障 Streamlit 与 GitHub 仓库的 data/paper_state.json 严格同步：
+    拉取 GitHub main 分支最新状态，对比 updated_at 时间戳；
+    若 GitHub 上有更新的 GitHub Actions 权威结算数据（或 force=True），则自动覆盖本地副本。
+    """
+    url = f"https://raw.githubusercontent.com/{repo}/{branch}/data/paper_state.json"
+    req = urllib.request.Request(
+        url,
+        headers={"Cache-Control": "no-cache", "User-Agent": f"a-share-quant-{APP_VERSION}"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            remote_state = json.loads(resp.read().decode("utf-8"))
+    except Exception as exc:
+        return False, f"GitHub 同步暂不可用（使用本地缓存）：{exc}"
+
+    local_state = load_paper_state(state_file)
+    remote_ts = str(remote_state.get("account", {}).get("updated_at", ""))
+    local_ts = str(local_state.get("account", {}).get("updated_at", ""))
+
+    if force or (remote_ts and remote_ts > local_ts):
+        init_cash = float(remote_state.get("account", {}).get("initial_cash", INITIAL_CASH))
+        remote_state["config"] = _standard_config(init_cash)
+        save_paper_state(remote_state, state_file)
+        return True, f"已同步 GitHub 最新数据 ({remote_ts})"
+
+    return False, f"当前已是最新（本地 {local_ts or '--'} / GitHub {remote_ts or '--'}）"
 
 
 def save_paper_state(state: Dict[str, Any], state_file: Path = STATE_FILE) -> None:

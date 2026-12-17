@@ -5,7 +5,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 from .backtest import compare_all_strategies, run_backtest
-from .config import DEFAULT_WATCHLIST, get_price_limit_pct
+from .config import APP_SEMVER, DEFAULT_WATCHLIST, get_price_limit_pct
 from .data_provider import market_data
 from .models import (
     AutoTradeRequest,
@@ -19,9 +19,9 @@ from .paper_trading import paper_engine
 from .strategies.registry import get_strategy, list_strategies, scan_signals
 
 app = FastAPI(
-    title="A股短线量化交易与模拟盘系统",
-    version="1.0.0",
-    description="支持多策略信号扫描、严格A股规则回测（T+1/涨跌停/印花税）与实时模拟盘推演。",
+    title="A股短线大师量化交易与模拟盘系统",
+    version=APP_SEMVER,
+    description="支持7大短线策略共振、养家情绪周期、ATR/移动止盈/时间止损、万0.854免5(0印花税)与实时模拟盘推演。",
 )
 
 app.add_middleware(

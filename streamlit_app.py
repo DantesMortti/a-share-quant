@@ -15,11 +15,14 @@ from app.auto_paper_store import (  # noqa: E402
     load_paper_state,
     reset_auto_paper_state,
     run_daily_auto_session,
+    sync_state_from_github,
 )
 from app.backtest import compare_all_strategies, run_walk_forward_audit  # noqa: E402
 from app.config import (  # noqa: E402
+    APP_VERSION,
     COMMISSION_RATE,
     DEFAULT_WATCHLIST,
+    GITHUB_REPO,
     INITIAL_CASH,
     MIN_COMMISSION,
     STAMP_TAX_RATE,
@@ -37,7 +40,7 @@ from app.strategies.registry import (  # noqa: E402
 )
 
 st.set_page_config(
-    page_title="A股短线大师量化系统 V3.0 (30W · 万0.854免5 · 0印花税)",
+    page_title=f"A股短线大师量化系统 {APP_VERSION} (30W · 万0.854免5 · 0印花税)",
     page_icon="📈",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -151,19 +154,25 @@ def cached_adaptive_weights(mode_key: str, step_key: int):
 
 
 def _init_and_auto_check(auto_post_close: bool) -> dict:
+    # 每次新会话首次打开时，自动尝试与 GitHub main 分支最新 data/paper_state.json 对齐
+    if not st.session_state.get("github_synced_once"):
+        st.session_state["github_synced_once"] = True
+        synced, msg = sync_state_from_github(force=False)
+        st.session_state["github_sync_msg"] = msg
+        if synced:
+            st.toast(f"☁️ {msg}", icon="🔄")
+
     state = load_paper_state()
     bj = _beijing_now()
     today_str = bj.strftime("%Y-%m-%d")
     last_run = state["account"].get("last_run_date", "")
 
-    if not last_run:
-        state = run_daily_auto_session(use_full_market=False)
-    elif auto_post_close and bj.weekday() < 5 and (bj.hour > 15 or (bj.hour == 15 and bj.minute >= 5)):
+    if auto_post_close and bj.weekday() < 5 and (bj.hour > 15 or (bj.hour == 15 and bj.minute >= 5)):
         if last_run < today_str and not st.session_state.get(f"auto_ran_{today_str}"):
             st.session_state[f"auto_ran_{today_str}"] = True
-            with st.spinner("检测到今日已收盘且尚未结算，正在自动执行盘后全盘模拟调仓..."):
+            with st.spinner("检测到今日已收盘且尚未结算，正在本地沙盒补跑收盘结算..."):
                 state = run_daily_auto_session(use_full_market=True)
-            st.toast(f"已完成 {today_str} 盘后自动结算！", icon="✅")
+            st.toast(f"已完成 {today_str} 本地收盘补跑！", icon="✅")
     return state
 
 
@@ -352,7 +361,10 @@ def main() -> None:
             market_data.set_mode(prefer_live=prefer_live)
             st.cache_data.clear()
 
-        auto_post_close = st.toggle("盘后打开自动补跑收盘结算", value=True)
+        auto_post_close = st.toggle(
+            "盘后本地沙盒自动补跑（云端建议保持关闭，以GitHub Actions为准）",
+            value=False,
+        )
         refresh_sec = st.selectbox(
             "盘中看板自动刷新频率",
             options=[0, 30, 60],
@@ -361,25 +373,40 @@ def main() -> None:
         )
 
         st.markdown("---")
-        st.subheader("🤖 7策略大师级调仓")
+        st.subheader("☁️ GitHub 数据同步")
+        if st.button("☁️ 强制从 GitHub 同步最新数据", use_container_width=True):
+            with st.spinner("正在拉取 GitHub main 分支最新模拟盘状态..."):
+                synced, msg = sync_state_from_github(force=True)
+                st.cache_data.clear()
+            st.session_state["github_sync_msg"] = msg
+            if synced:
+                st.toast(msg, icon="✅")
+                st.rerun()
+            else:
+                st.warning(msg)
+        if st.session_state.get("github_sync_msg"):
+            st.caption(f"同步状态：{st.session_state['github_sync_msg']}")
+
+        st.markdown("---")
+        st.subheader(f"🤖 {len(strategies)}策略大师级沙盒调仓")
         strat_choice = st.selectbox(
             "自动调仓模式",
             options=["ALL"] + [s.id for s in strategies],
-            format_func=lambda x: "🔥 7策略共振 + RPS + 情绪周期（推荐）" if x == "ALL" else strat_map[x].name,
+            format_func=lambda x: f"🔥 {len(strategies)}策略共振 + RPS + 情绪周期（推荐）" if x == "ALL" else strat_map[x].name,
         )
         use_full_market = st.checkbox("启用全盘活跃股扫描 (AKShare)", value=True)
 
         c_run, c_next = st.columns(2)
         with c_run:
             if st.button("▶ 立即跑今日", use_container_width=True, type="primary"):
-                with st.spinner("正在扫描全盘6大策略并执行智能调仓..."):
+                with st.spinner(f"正在扫描全盘{len(strategies)}大策略并执行智能调仓..."):
                     run_daily_auto_session(
                         strategy_id=None if strat_choice == "ALL" else strat_choice,
                         use_full_market=use_full_market,
                         advance_if_same_day=False,
                     )
                     st.cache_data.clear()
-                st.toast("今日模拟盘调仓完成！", icon="✅")
+                st.toast("今日模拟盘调仓完成（沙盒预览，云端权威持久化由 GitHub Actions 自动提交）", icon="✅")
                 st.rerun()
         with c_next:
             if st.button("⏩ 推演次日(T+1)", use_container_width=True):
@@ -401,13 +428,14 @@ def main() -> None:
 
         st.markdown("---")
         st.caption(
-            f"**V2.0 大师级交易与风控模型**\n\n"
+            f"**{APP_VERSION} 大师级交易与风控标准**\n\n"
+            f"- 权威仓库：`{GITHUB_REPO}`\n"
             f"- 初始资金：`¥{INITIAL_CASH:,.0f}`\n"
             f"- 佣金率：`万{COMMISSION_RATE * 10000:.3f}`（**免5**，最低 `¥{MIN_COMMISSION:.0f}`）\n"
             f"- 过户费：`万{TRANSFER_FEE_RATE * 10000:.1f}` | 卖出印花税：**`0`**\n"
             f"- 仓位管理：`ATR风险平价`（单笔最大风险 ≤ 1.8%）\n"
             f"- 动态出场：`ATR止损` + `+6%保本` + `+10%移动追踪止盈` + `3日横盘时间止损`\n"
-            f"- 云端定时：`GitHub Actions` 每个交易日 **10:30 / 14:35 / 15:15** 自动运行"
+            f"- 云端定时：`GitHub Actions` 每个交易日 **10:30 / 14:35 / 15:15** 自动运行并推送手机"
         )
 
     state = _init_and_auto_check(auto_post_close=auto_post_close)
@@ -417,7 +445,7 @@ def main() -> None:
     )
 
     # ==================== 顶部概览与养家全市场情绪周期面板 ====================
-    st.title("📈 A股短线大师量化系统 V3.0")
+    st.title(f"📈 A股短线大师量化系统 {APP_VERSION}")
     st.markdown(
         f'<div>'
         f'<span class="badge-rule">初始资金 ¥{acc["initial_cash"]:,.0f}</span>'
@@ -756,7 +784,7 @@ def main() -> None:
 
     # ==================== Tab 4: 7策略共振 + RPS + 主线板块选股台 ====================
     with tab_signals:
-        st.subheader("🔥 V2.0 智能大师选股雷达（7策略共振 + 欧奈尔RPS + 主线板块）")
+        st.subheader(f"🔥 {APP_VERSION} 智能大师选股雷达（{len(strategies)}策略共振 + 欧奈尔RPS + 主线板块）")
         if resonance_ops:
             res_df = pd.DataFrame(
                 [
@@ -803,7 +831,7 @@ def main() -> None:
             sig_strat = st.selectbox(
                 "按策略筛选全部信号",
                 ["ALL"] + [s.id for s in strategies],
-                format_func=lambda x: "全部 6 个策略" if x == "ALL" else strat_map[x].name,
+                format_func=lambda x: f"全部 {len(strategies)} 个策略" if x == "ALL" else strat_map[x].name,
                 key="sig_filter_strat",
             )
         with f2:
