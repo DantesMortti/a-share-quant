@@ -52,14 +52,17 @@ def run_backtest(
     stop_loss_pct: float = 0.05,
     take_profit_pct: float = 0.12,
     max_positions: int = 4,
+    slippage_pct: float = 0.0015,
     params: Optional[Dict[str, Any]] = None,
+    start_offset: Optional[int] = None,
+    end_offset: Optional[int] = None,
 ) -> Dict[str, Any]:
     """
-    严格遵守 A 股交易规则的组合回测引擎：
+    严格遵守 A 股交易规则的组合回测引擎（V2.5）：
     - T+1：当日买入次日才允许卖出
     - 涨跌停拦截：封涨停无法买入，封跌停无法卖出
-    - 100股一手整数倍
-    - 完整手续费模型（万2.5佣金最低5元 + 万5卖出印花税 + 万0.1过户费）
+    - 100股一手整数倍 + ATR动态止损 + 风险平价仓位 + 移动追踪止盈 + 3日时间止损
+    - 真实双边滑点（默认 0.15%）+ 万0.854免5佣金 + 0印花税
     """
     strategy = get_strategy(strategy_id)
     target_symbols = symbols or [item["symbol"] for item in DEFAULT_WATCHLIST]
@@ -70,7 +73,7 @@ def run_backtest(
     all_dates_set = set()
 
     for sym in target_symbols:
-        df, _ = market_data.get_daily_bars(sym, days=days + 40)
+        df, _ = market_data.get_daily_bars(sym, days=days + 50)
         if len(df) < 35:
             continue
         data_map[sym] = df.reset_index(drop=True)
@@ -81,10 +84,17 @@ def run_backtest(
         raise ValueError("没有可用的历史行情数据进行回测")
 
     all_dates = sorted(all_dates_set)
-    # 预留前 25 个交易日作为指标预热期
-    sim_dates = all_dates[min(25, len(all_dates) - 10) :]
+    # 预留前 28 个交易日作为指标预热期（满足 VCP 28日窗口）
+    sim_dates = all_dates[min(28, len(all_dates) - 10) :]
     if len(sim_dates) > days:
         sim_dates = sim_dates[-days:]
+
+    if start_offset is not None or end_offset is not None:
+        s_i = start_offset or 0
+        e_i = end_offset if end_offset is not None else len(sim_dates)
+        sim_dates = sim_dates[s_i:e_i]
+        if len(sim_dates) < 10:
+            raise ValueError("切分后的回测区间交易日不足10天")
 
     # 为快速索引构建 date -> row_idx 映射
     date_idx_map: Dict[str, Dict[str, int]] = {
@@ -134,7 +144,8 @@ def run_backtest(
 
             if sell_reason:
                 qty = int(pos["qty"])
-                amount = round(qty * close, 2)
+                exec_price = round(close * (1.0 - slippage_pct), 2)
+                amount = round(qty * exec_price, 2)
                 fee = calc_trade_fee("SELL", amount)
                 cost_basis = qty * pos["avg_cost"]
                 pnl = round(amount - fee - cost_basis, 2)
@@ -147,7 +158,7 @@ def run_backtest(
                         "name": name_map[sym],
                         "side": "SELL",
                         "quantity": qty,
-                        "price": round(close, 2),
+                        "price": exec_price,
                         "amount": amount,
                         "fee": fee,
                         "pnl": pnl,
@@ -191,23 +202,24 @@ def run_backtest(
             for _, sym, close, sig in candidates[:slots]:
                 idx_buy = date_idx_map[sym][cur_date]
                 atr14 = float(data_map[sym].iloc[idx_buy].get("atr14", close * 0.025))
-                smart_sl = calc_atr_stop_loss(close, atr14, fallback_pct=stop_loss_pct)
+                exec_price = round(close * (1.0 + slippage_pct), 2)
+                smart_sl = calc_atr_stop_loss(exec_price, atr14, fallback_pct=stop_loss_pct)
                 qty = calc_risk_parity_quantity(
                     total_equity=total_equity_now,
                     available_cash=cash,
-                    entry_price=close,
+                    entry_price=exec_price,
                     stop_loss=smart_sl,
                     max_position_pct=min(0.28, 1.0 / max_positions),
                 )
                 if qty < LOT_SIZE:
                     continue
-                amount = round(qty * close, 2)
+                amount = round(qty * exec_price, 2)
                 fee = calc_trade_fee("BUY", amount)
                 if cash < amount + fee:
                     qty = max(0, qty - LOT_SIZE)
                     if qty < LOT_SIZE:
                         continue
-                    amount = round(qty * close, 2)
+                    amount = round(qty * exec_price, 2)
                     fee = calc_trade_fee("BUY", amount)
 
                 cash -= amount + fee
@@ -216,9 +228,9 @@ def run_backtest(
                     "avg_cost": (amount + fee) / qty,
                     "buy_date": cur_date,
                     "holding_days": 0,
-                    "highest_price": close,
+                    "highest_price": exec_price,
                     "stop_loss": smart_sl,
-                    "take_profit": round(close * (1.0 + take_profit_pct), 2),
+                    "take_profit": round(exec_price * (1.0 + take_profit_pct), 2),
                     "risk_stage": "正常风控",
                 }
                 trades.append(
@@ -228,7 +240,7 @@ def run_backtest(
                         "name": name_map[sym],
                         "side": "BUY",
                         "quantity": qty,
-                        "price": round(close, 2),
+                        "price": exec_price,
                         "amount": amount,
                         "fee": fee,
                         "pnl": 0.0,
@@ -305,11 +317,23 @@ def run_backtest(
     )
     benchmark_return_pct = equity_curve[-1]["benchmark_pct"] if equity_curve else 0.0
 
+    # 计算最大连续亏损笔数 & 当前尾部连亏笔数（供连亏熔断引擎使用）
+    max_consec_losses = 0
+    cur_consec = 0
+    for t in sell_trades:
+        if t["pnl"] <= 0:
+            cur_consec += 1
+            max_consec_losses = max(max_consec_losses, cur_consec)
+        else:
+            cur_consec = 0
+    tail_consec_losses = cur_consec
+
     return {
         "strategy_id": strategy.meta.id,
         "strategy_name": strategy.meta.name,
         "period": f"{sim_dates[0]} ~ {sim_dates[-1]}",
         "trading_days": len(sim_dates),
+        "slippage_pct": round(slippage_pct * 100.0, 3),
         "metrics": {
             "initial_cash": round(initial_cash, 2),
             "final_equity": round(final_equity, 2),
@@ -325,6 +349,8 @@ def run_backtest(
             "avg_win": round(avg_win, 2),
             "avg_loss": round(avg_loss, 2),
             "profit_factor": round(min(profit_factor, 99.9), 2),
+            "max_consec_losses": max_consec_losses,
+            "tail_consec_losses": tail_consec_losses,
         },
         "equity_curve": equity_curve,
         "trades": trades[-80:],  # 返回最近80笔明细避免过大
@@ -338,8 +364,9 @@ def compare_all_strategies(
     stop_loss_pct: float = 0.05,
     take_profit_pct: float = 0.12,
     max_positions: int = 4,
+    slippage_pct: float = 0.0015,
 ) -> Dict[str, Any]:
-    """一键对比所有内置短线策略在相同区间与风控参数下的表现。"""
+    """一键对比所有内置短线策略在相同区间、真实滑点与风控参数下的表现。"""
     results = []
     for strat_id in STRATEGIES:
         res = run_backtest(
@@ -350,11 +377,90 @@ def compare_all_strategies(
             stop_loss_pct=stop_loss_pct,
             take_profit_pct=take_profit_pct,
             max_positions=max_positions,
+            slippage_pct=slippage_pct,
         )
         results.append(res)
 
     results.sort(key=lambda r: -r["metrics"]["total_return_pct"])
     return {
         "best_strategy_id": results[0]["strategy_id"] if results else None,
+        "slippage_pct": round(slippage_pct * 100.0, 3),
         "results": results,
     }
+
+
+def run_walk_forward_audit(
+    symbols: Optional[List[str]] = None,
+    days: int = 180,
+    initial_cash: float = 300_000.0,
+    stop_loss_pct: float = 0.05,
+    take_profit_pct: float = 0.12,
+    max_positions: int = 4,
+    slippage_pct: float = 0.0015,
+) -> List[Dict[str, Any]]:
+    """
+    V2.5 样本外 Walk-Forward 防过拟合体检：
+    - 将回测区间按时间严格切分为【样本内 In-Sample (前60%)】与【样本外 Out-of-Sample (后40%)】
+    - 在真实双边滑点下分别独立评估，识别“纸面富贵”的过拟合策略，输出 A/B/C 稳健性评级。
+    """
+    split_idx = int(days * 0.60)
+    audits: List[Dict[str, Any]] = []
+
+    for strat_id, strat in STRATEGIES.items():
+        is_res = run_backtest(
+            strategy_id=strat_id,
+            symbols=symbols,
+            days=days,
+            initial_cash=initial_cash,
+            stop_loss_pct=stop_loss_pct,
+            take_profit_pct=take_profit_pct,
+            max_positions=max_positions,
+            slippage_pct=slippage_pct,
+            start_offset=0,
+            end_offset=split_idx,
+        )
+        oos_res = run_backtest(
+            strategy_id=strat_id,
+            symbols=symbols,
+            days=days,
+            initial_cash=initial_cash,
+            stop_loss_pct=stop_loss_pct,
+            take_profit_pct=take_profit_pct,
+            max_positions=max_positions,
+            slippage_pct=slippage_pct,
+            start_offset=split_idx,
+            end_offset=None,
+        )
+
+        is_m = is_res["metrics"]
+        oos_m = oos_res["metrics"]
+        oos_ret = oos_m["total_return_pct"]
+        oos_excess = oos_m["excess_return_pct"]
+        oos_dd = oos_m["max_drawdown_pct"]
+
+        if oos_ret > 0 and oos_excess >= 0 and oos_dd <= 15.0:
+            grade = "A 级 · 高度稳健"
+        elif oos_ret >= -2.0 and (oos_excess >= -2.0 or oos_m["win_rate_pct"] >= 48.0):
+            grade = "B 级 · 表现良好"
+        else:
+            grade = "C 级 · 风格偏弱/防过拟合"
+
+        audits.append(
+            {
+                "strategy_id": strat_id,
+                "strategy_name": strat.meta.name,
+                "is_period": is_res["period"],
+                "oos_period": oos_res["period"],
+                "is_return_pct": is_m["total_return_pct"],
+                "oos_return_pct": oos_ret,
+                "oos_excess_pct": oos_excess,
+                "oos_win_rate_pct": oos_m["win_rate_pct"],
+                "oos_max_dd_pct": oos_dd,
+                "oos_sharpe": oos_m["sharpe_ratio"],
+                "max_consec_losses": max(is_m["max_consec_losses"], oos_m["max_consec_losses"]),
+                "grade": grade,
+            }
+        )
+
+    audits.sort(key=lambda x: (-x["oos_return_pct"], -x["oos_sharpe"]))
+    return audits

@@ -17,6 +17,8 @@ from .config import (
     TRANSFER_FEE_RATE,
 )
 from .data_provider import market_data
+from .daily_review import generate_daily_ai_review
+from .meta_strategy import compute_adaptive_strategy_weights
 from .risk_manager import (
     calc_atr_stop_loss,
     calc_risk_parity_quantity,
@@ -178,21 +180,28 @@ def run_daily_auto_session(
         if pos["symbol"] not in cand_symbols:
             cand_symbols.append(pos["symbol"])
 
-    # 计算智能市场情绪温度计并动态调整最大持股数
+    # 计算智能市场情绪温度计 + 策略自适应权重与连亏熔断
     sentiment = compute_market_sentiment(cand_symbols)
+    strategy_weights = compute_adaptive_strategy_weights(paper_trades=state.get("trades", []))
     resonance_ops = scan_resonance_opportunities(cand_symbols) if strategy_id is None else []
     resonance_map = {r["symbol"]: r for r in resonance_ops}
 
-    # 扫描信号
+    # 扫描信号（自动过滤已触发连亏熔断休眠的策略新开仓信号）
     all_signals = scan_signals(strategy_id=strategy_id, symbols=cand_symbols)
 
-    # 每只股票取最高分 BUY 信号（多策略共振自动加分）和是否触发 SELL 信号
+    # 每只股票取最高加权分 BUY 信号（多策略共振自动加分，熔断策略跳过新开仓）和是否触发 SELL 信号
     best_buy_map: Dict[str, Any] = {}
+    best_buy_weighted_score: Dict[str, float] = {}
     sell_signal_map: Dict[str, Any] = {}
     for sig in all_signals:
+        w_info = strategy_weights.get(sig.strategy_id, {"weight": 1.0, "is_fused": False})
         if sig.action == "BUY":
-            if sig.symbol not in best_buy_map or sig.score > best_buy_map[sig.symbol].score:
+            if strategy_id is None and w_info.get("is_fused"):
+                continue  # 触发连亏熔断休眠的策略自动暂停新开仓
+            w_score = sig.score * float(w_info.get("weight", 1.0))
+            if sig.symbol not in best_buy_map or w_score > best_buy_weighted_score.get(sig.symbol, -1.0):
                 best_buy_map[sig.symbol] = sig
+                best_buy_weighted_score[sig.symbol] = w_score
         elif sig.action == "SELL":
             if sig.symbol not in sell_signal_map or sig.score > sell_signal_map[sig.symbol].score:
                 sell_signal_map[sig.symbol] = sig
@@ -438,6 +447,26 @@ def run_daily_auto_session(
     state["latest_signals"] = [s.model_dump() for s in all_signals[:60]]
     state["sentiment"] = sentiment
     state["resonance_opportunities"] = resonance_ops[:15]
+    state["strategy_weights"] = strategy_weights
+
+    # 生成每日盘后 AI 复盘战报（同日覆盖，保留最近 30 天）
+    today_trades = [t for t in state["trades"] if t.get("trade_date") == cur_date]
+    review = generate_daily_ai_review(
+        cur_date=cur_date,
+        account=acc,
+        sentiment=sentiment,
+        positions=state["positions"],
+        today_actions=actions_log,
+        today_trades=today_trades,
+        strategy_weights=strategy_weights,
+        resonance_opportunities=resonance_ops,
+    )
+    reviews = state.setdefault("daily_reviews", [])
+    if reviews and reviews[0].get("date") == cur_date:
+        reviews[0] = review
+    else:
+        reviews.insert(0, review)
+    state["daily_reviews"] = reviews[:30]
 
     save_paper_state(state, state_file)
     return state

@@ -16,7 +16,7 @@ from app.auto_paper_store import (  # noqa: E402
     reset_auto_paper_state,
     run_daily_auto_session,
 )
-from app.backtest import compare_all_strategies  # noqa: E402
+from app.backtest import compare_all_strategies, run_walk_forward_audit  # noqa: E402
 from app.config import (  # noqa: E402
     COMMISSION_RATE,
     DEFAULT_WATCHLIST,
@@ -26,6 +26,7 @@ from app.config import (  # noqa: E402
     TRANSFER_FEE_RATE,
 )
 from app.data_provider import market_data  # noqa: E402
+from app.meta_strategy import compute_adaptive_strategy_weights  # noqa: E402
 from app.strategies.registry import (  # noqa: E402
     compute_market_sentiment,
     get_strategy,
@@ -105,7 +106,13 @@ def cached_signals_and_sentiment(mode_key: str, step_key: int):
 
 @st.cache_data(ttl=300, show_spinner=False)
 def cached_compare_backtest(
-    days: int, initial_cash: float, stop_loss_pct: float, take_profit_pct: float, max_positions: int, mode_key: str
+    days: int,
+    initial_cash: float,
+    stop_loss_pct: float,
+    take_profit_pct: float,
+    max_positions: int,
+    slippage_pct: float,
+    mode_key: str,
 ):
     return compare_all_strategies(
         days=days,
@@ -113,7 +120,33 @@ def cached_compare_backtest(
         stop_loss_pct=stop_loss_pct,
         take_profit_pct=take_profit_pct,
         max_positions=max_positions,
+        slippage_pct=slippage_pct,
     )
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def cached_walk_forward(
+    days: int,
+    initial_cash: float,
+    stop_loss_pct: float,
+    take_profit_pct: float,
+    max_positions: int,
+    slippage_pct: float,
+    mode_key: str,
+):
+    return run_walk_forward_audit(
+        days=days,
+        initial_cash=initial_cash,
+        stop_loss_pct=stop_loss_pct,
+        take_profit_pct=take_profit_pct,
+        max_positions=max_positions,
+        slippage_pct=slippage_pct,
+    )
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def cached_adaptive_weights(mode_key: str, step_key: int):
+    return compute_adaptive_strategy_weights()
 
 
 def _init_and_auto_check(auto_post_close: bool) -> dict:
@@ -383,14 +416,15 @@ def main() -> None:
     )
 
     # ==================== 顶部概览与养家全市场情绪周期面板 ====================
-    st.title("📈 A股短线大师量化系统 V2.0")
+    st.title("📈 A股短线大师量化系统 V2.5")
     st.markdown(
         f"""
         <div>
             <span class="badge-rule">初始资金 ¥{acc['initial_cash']:,.0f}</span>
             <span class="badge-rule">万0.854免5 · 0印花税</span>
-            <span class="badge-hot">7大策略共振 + VCP/RPS</span>
-            <span class="badge-rule">ATR动态风控 + 移动追踪止盈 + 3日时间止损</span>
+            <span class="badge-hot">7大策略自适应权重 + 连亏熔断</span>
+            <span class="badge-rule">ATR动态风控 + 移动止盈 + 3日时间止损</span>
+            <span class="badge-rule">滑点压测 + Walk-Forward 体检</span>
             <span class="badge-rule">最近结算: {acc.get('last_run_date') or '--'}</span>
         </div>
         """,
@@ -445,13 +479,14 @@ def main() -> None:
     k4.metric("累计总盈亏", f"¥{pnl:+,.2f}")
     k5.metric("持仓 / 共振买点", f"{len(state['positions'])} 只 / {sum(1 for r in resonance_ops if r['is_resonance'])} 个共振")
 
-    tab_intraday, tab_paper, tab_signals, tab_kline, tab_backtest = st.tabs(
+    tab_intraday, tab_paper, tab_evolve, tab_signals, tab_kline, tab_backtest = st.tabs(
         [
             "🔴 盘中实时变化",
             "📊 自动模拟盘实况",
-            "🔥 7策略共振 + RPS/主线",
+            "🧬 策略进化 & AI复盘",
+            "🔥 7策略共振 + RPS",
             "🕯️ K线与买卖点",
-            "🏆 7策略大师风控回测",
+            "🏆 滑点回测 & 防过拟合",
         ]
     )
 
@@ -643,7 +678,82 @@ def main() -> None:
             else:
                 st.info("暂无成交记录。")
 
-    # ==================== Tab 3: 7策略共振 + RPS + 主线板块选股台 ====================
+    # ==================== Tab 3: 策略自适应进化 & 每日盘后 AI 复盘战报 ====================
+    with tab_evolve:
+        st.subheader("🧬 7 大短线策略自适应权重 & 连亏熔断监控台")
+        st.caption(
+            "系统每日自动根据各策略近 65 日真实滑点滚动表现与模拟盘连亏情况，动态分配权重（强势加权最高 1.45x，连亏≥3笔且走弱自动熔断休眠 0.0x）。"
+        )
+        sw_map = state.get("strategy_weights") or cached_adaptive_weights(
+            market_data.mode, market_data.sim_step_count
+        )
+        sw_list = sorted(sw_map.values(), key=lambda x: (-x["weight"], -x["recent_return_pct"]))
+
+        col_wchart, col_wtable = st.columns([1.0, 1.45])
+        with col_wchart:
+            bar_colors = [
+                "#64748b" if item["is_fused"] else ("#ef4444" if item["weight"] > 1.1 else ("#f59e0b" if item["weight"] < 0.9 else "#38bdf8"))
+                for item in sw_list
+            ]
+            fig_w = go.Figure(
+                go.Bar(
+                    x=[item["weight"] for item in sw_list],
+                    y=[item["strategy_name"] for item in sw_list],
+                    orientation="h",
+                    marker_color=bar_colors,
+                    text=[f"{item['weight']:.2f}x" for item in sw_list],
+                    textposition="outside",
+                )
+            )
+            fig_w.add_vline(x=1.0, line_dash="dash", line_color="#94a3b8")
+            fig_w.update_layout(
+                title="策略动态权重分布 (基准=1.0x)",
+                template="plotly_dark",
+                paper_bgcolor="#111827",
+                plot_bgcolor="#111827",
+                height=320,
+                margin=dict(l=12, r=32, t=38, b=12),
+                xaxis=dict(range=[0, 1.65]),
+                yaxis=dict(autorange="reversed"),
+            )
+            st.plotly_chart(fig_w, use_container_width=True)
+
+        with col_wtable:
+            sw_df = pd.DataFrame(
+                [
+                    {
+                        "策略": item["strategy_name"],
+                        "进化状态": item["status"],
+                        "动态权重": f"{item['weight']:.2f}x",
+                        "近65日收益(%)": item["recent_return_pct"],
+                        "胜率(%)": item["win_rate_pct"],
+                        "盈亏比": item["profit_factor"],
+                        "尾部连亏": f"{item['consec_losses']}笔",
+                        "诊断说明": item["note"],
+                    }
+                    for item in sw_list
+                ]
+            )
+            st.dataframe(sw_df, use_container_width=True, hide_index=True, height=320)
+
+        st.markdown("---")
+        st.subheader("📋 每日盘后 AI 复盘战报")
+        reviews = state.get("daily_reviews", [])
+        if reviews:
+            rev_options = {i: r["headline"] for i, r in enumerate(reviews)}
+            sel_rev_idx = st.selectbox(
+                "选择历史复盘战报",
+                list(rev_options.keys()),
+                format_func=lambda idx: rev_options[idx],
+            )
+            active_rev = reviews[sel_rev_idx]
+            st.markdown(active_rev["markdown"])
+            with st.expander("📎 展开 Markdown 原文（一键复制分享）"):
+                st.code(active_rev["markdown"], language="markdown")
+        else:
+            st.info("暂无复盘战报，请点击左侧“▶ 立即跑今日”生成首份 AI 复盘战报。")
+
+    # ==================== Tab 4: 7策略共振 + RPS + 主线板块选股台 ====================
     with tab_signals:
         st.subheader("🔥 V2.0 智能大师选股雷达（7策略共振 + 欧奈尔RPS + 主线板块）")
         if resonance_ops:
@@ -748,26 +858,68 @@ def main() -> None:
 
         kline_explorer_fragment()
 
-    # ==================== Tab 5: 6策略历史回测对比 ====================
+    # ==================== Tab 6: 7策略历史回测 & Walk-Forward 防过拟合体检 ====================
     with tab_backtest:
-        b1, b2, b3, b4, b5 = st.columns(5)
+        b1, b2, b3, b4, b5, b6 = st.columns(6)
         bt_days = b1.selectbox("回测交易日数", [90, 150, 180, 250], index=2)
         bt_cash = b2.number_input("初始资金(元)", min_value=50000, max_value=10000000, value=300000, step=50000)
-        bt_sl = b3.number_input("止损(%)", min_value=1.0, max_value=20.0, value=5.0, step=0.5)
-        bt_tp = b4.number_input("止盈(%)", min_value=3.0, max_value=50.0, value=12.0, step=1.0)
+        bt_sl = b3.number_input("参考止损(%)", min_value=1.0, max_value=20.0, value=5.0, step=0.5)
+        bt_tp = b4.number_input("参考止盈(%)", min_value=3.0, max_value=50.0, value=12.0, step=1.0)
         bt_maxpos = b5.number_input("最大持股数", min_value=1, max_value=8, value=4, step=1)
+        bt_slip = b6.number_input("双边滑点(%)", min_value=0.0, max_value=1.0, value=0.15, step=0.05)
 
-        if st.button("🚀 运行 7 大短线策略横向对比回测（ATR风控 + 移动止盈 + 3日时间止损）", type="primary"):
-            with st.spinner("正在执行 7 大短线策略大师级四维风控回测..."):
-                comp = cached_compare_backtest(
-                    int(bt_days),
-                    float(bt_cash),
-                    float(bt_sl) / 100.0,
-                    float(bt_tp) / 100.0,
-                    int(bt_maxpos),
-                    market_data.mode,
-                )
-            st.session_state["bt_compare"] = comp
+        btn_c1, btn_c2 = st.columns(2)
+        with btn_c1:
+            if st.button("🚀 运行 7 策略真实滑点回测对比", type="primary", use_container_width=True):
+                with st.spinner("正在执行 7 大短线策略大师级风控 + 真实滑点回测..."):
+                    comp = cached_compare_backtest(
+                        int(bt_days),
+                        float(bt_cash),
+                        float(bt_sl) / 100.0,
+                        float(bt_tp) / 100.0,
+                        int(bt_maxpos),
+                        float(bt_slip) / 100.0,
+                        market_data.mode,
+                    )
+                st.session_state["bt_compare"] = comp
+        with btn_c2:
+            if st.button("🔬 运行样本外 Walk-Forward 防过拟合体检", use_container_width=True):
+                with st.spinner("正在切分前60%样本内 / 后40%样本外，逐一进行防过拟合体检..."):
+                    wf = cached_walk_forward(
+                        int(bt_days),
+                        float(bt_cash),
+                        float(bt_sl) / 100.0,
+                        float(bt_tp) / 100.0,
+                        int(bt_maxpos),
+                        float(bt_slip) / 100.0,
+                        market_data.mode,
+                    )
+                st.session_state["bt_walk_forward"] = wf
+
+        wf_data = st.session_state.get("bt_walk_forward")
+        if wf_data:
+            st.subheader("🔬 样本外 Walk-Forward 防过拟合体检报告（杜绝纸面富贵）")
+            st.caption(
+                f"样本内区间：`{wf_data[0]['is_period']}` | 样本外验证区间：`{wf_data[0]['oos_period']}` | 双边滑点：`{bt_slip:.2f}%`"
+            )
+            wf_df = pd.DataFrame(
+                [
+                    {
+                        "策略名称": r["strategy_name"],
+                        "稳健性评级": r["grade"],
+                        "样本内收益(%)": r["is_return_pct"],
+                        "样本外收益(%)": r["oos_return_pct"],
+                        "样本外超额(%)": r["oos_excess_pct"],
+                        "样本外胜率(%)": r["oos_win_rate_pct"],
+                        "样本外最大回撤(%)": -r["oos_max_dd_pct"],
+                        "样本外夏普": r["oos_sharpe"],
+                        "最大连亏": f"{r['max_consec_losses']}笔",
+                    }
+                    for r in wf_data
+                ]
+            )
+            st.dataframe(wf_df, use_container_width=True, hide_index=True)
+            st.markdown("---")
 
         comp = st.session_state.get("bt_compare")
         if comp:
@@ -803,7 +955,7 @@ def main() -> None:
                 )
             )
             fig_bt.update_layout(
-                title="6大短线策略累计收益率横向PK (%)",
+                title=f"7大短线策略累计收益率横向PK (含双边滑点 {comp.get('slippage_pct', 0.15)}%)",
                 template="plotly_dark",
                 paper_bgcolor="#111827",
                 plot_bgcolor="#111827",
@@ -826,12 +978,13 @@ def main() -> None:
                         "夏普比率": m["sharpe_ratio"],
                         "胜率(%)": m["win_rate_pct"],
                         "盈亏比": m["profit_factor"],
+                        "最大连亏": f"{m.get('max_consec_losses', 0)}笔",
                         "平仓笔数": m["closed_trades"],
                     }
                 )
             st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
-        else:
-            st.info("点击上方按钮运行 6 大短线策略横向回测对比。")
+        elif not wf_data:
+            st.info("点击上方按钮运行 7 策略真实滑点回测对比，或执行样本外 Walk-Forward 防过拟合体检。")
 
 
 if __name__ == "__main__":

@@ -19,7 +19,7 @@
     "total_pnl": -6.35,
     "total_return_pct": -0.0,
     "last_run_date": "2026-12-17",
-    "updated_at": "2026-12-17 10:46:39",
+    "updated_at": "2026-12-17 10:51:33",
     "data_mode": "simulation",
     "position_ratio_pct": 22.2,
     "scanned_count": 12
@@ -73,6 +73,17 @@
     }
   ],
   "run_logs": [
+    {
+      "date": "2026-12-17",
+      "timestamp": "2026-12-17 10:51:33",
+      "data_mode": "simulation",
+      "scanned_stocks": 12,
+      "actions": [
+        "今日全盘扫描完成，无新增调仓成交"
+      ],
+      "total_equity": 299993.65,
+      "return_pct": -0.0
+    },
     {
       "date": "2026-12-17",
       "timestamp": "2026-12-17 10:46:39",
@@ -1392,6 +1403,117 @@
       "stop_loss": 126.02,
       "take_profit": 149.14,
       "sell_warnings": 1
+    }
+  ],
+  "strategy_weights": {
+    "vcp_breakout": {
+      "strategy_id": "vcp_breakout",
+      "strategy_name": "米勒维尼VCP突破",
+      "weight": 1.0,
+      "status": "✅ 正常运行",
+      "is_fused": false,
+      "recent_return_pct": 1.86,
+      "win_rate_pct": 0.0,
+      "profit_factor": 0.0,
+      "closed_trades": 2,
+      "consec_losses": 2,
+      "note": "表现稳健（近65日+1.86%，胜率0.0%），按标准权重运行"
+    },
+    "volume_breakout": {
+      "strategy_id": "volume_breakout",
+      "strategy_name": "趋势量价突破",
+      "weight": 1.4,
+      "status": "🔥 强势加权",
+      "is_fused": false,
+      "recent_return_pct": 7.98,
+      "win_rate_pct": 55.6,
+      "profit_factor": 7.17,
+      "closed_trades": 9,
+      "consec_losses": 0,
+      "note": "当前市场风格高度契合（近65日+7.98%，胜率55.6%），自动加权优先出击"
+    },
+    "dragon_momentum": {
+      "strategy_id": "dragon_momentum",
+      "strategy_name": "龙头强势二波",
+      "weight": 1.0,
+      "status": "✅ 正常运行",
+      "is_fused": false,
+      "recent_return_pct": 1.57,
+      "win_rate_pct": 100.0,
+      "profit_factor": 9.99,
+      "closed_trades": 2,
+      "consec_losses": 0,
+      "note": "表现稳健（近65日+1.57%，胜率100.0%），按标准权重运行"
+    },
+    "ma_pullback": {
+      "strategy_id": "ma_pullback",
+      "strategy_name": "均线动量回踩",
+      "weight": 1.45,
+      "status": "🔥 强势加权",
+      "is_fused": false,
+      "recent_return_pct": 18.54,
+      "win_rate_pct": 50.0,
+      "profit_factor": 2.8,
+      "closed_trades": 28,
+      "consec_losses": 0,
+      "note": "当前市场风格高度契合（近65日+18.54%，胜率50.0%），自动加权优先出击"
+    },
+    "macd_golden_cross": {
+      "strategy_id": "macd_golden_cross",
+      "strategy_name": "MACD水上金叉",
+      "weight": 1.0,
+      "status": "✅ 正常运行",
+      "is_fused": false,
+      "recent_return_pct": -0.07,
+      "win_rate_pct": 100.0,
+      "profit_factor": 9.99,
+      "closed_trades": 1,
+      "consec_losses": 0,
+      "note": "表现稳健（近65日-0.07%，胜率100.0%），按标准权重运行"
+    },
+    "boll_squeeze": {
+      "strategy_id": "boll_squeeze",
+      "strategy_name": "布林缩口变盘突破",
+      "weight": 1.32,
+      "status": "🔥 强势加权",
+      "is_fused": false,
+      "recent_return_pct": 4.74,
+      "win_rate_pct": 37.5,
+      "profit_factor": 2.44,
+      "closed_trades": 8,
+      "consec_losses": 0,
+      "note": "当前市场风格高度契合（近65日+4.74%，胜率37.5%），自动加权优先出击"
+    },
+    "rsi_reversion": {
+      "strategy_id": "rsi_reversion",
+      "strategy_name": "RSI超跌均值回归",
+      "weight": 0.65,
+      "status": "⚠️ 降权观察",
+      "is_fused": false,
+      "recent_return_pct": -5.9,
+      "win_rate_pct": 27.8,
+      "profit_factor": 0.2,
+      "closed_trades": 18,
+      "consec_losses": 0,
+      "note": "近期风格偏弱（近65日-5.90%，盈亏比0.20），自动降权控制回撤"
+    }
+  },
+  "daily_reviews": [
+    {
+      "date": "2026-12-17",
+      "generated_at": "2026-12-17 10:51:33",
+      "headline": "2026-12-17 | 发酵主升期 · 积极进攻(75.9分) | 总资产 ¥299,993.65 (-0.00%)",
+      "summary_metrics": {
+        "total_equity": 299993.65,
+        "total_return_pct": -0.0,
+        "temperature": 75.9,
+        "phase_name": "发酵主升期 · 积极进攻",
+        "today_buys": 1,
+        "today_sells": 0,
+        "today_realized_pnl": 0,
+        "fused_count": 0
+      },
+      "markdown": "### 📋 《A股短线量化每日盘后复盘战报》 · 2026-12-17\n\n#### 一、全市场情绪周期与主线定调\n- **情绪温度**：`75.9 分` · **发酵主升期 · 积极进攻**\n- **盘面广度**：涨停 `78` 家 / 跌停 `14` 家 | 封板率 `78.0%` | 最高连板 `5板` | 昨涨停溢价 `+1.76%`\n- **今日主线板块 Top 5**：互联网金融(+6.42%) / 新能源汽车(+3.32%) / 保险(+2.55%) / 白酒消费(+1.56%) / 银行(+1.16%)\n- **周期仓位指令**：建议仓位上限 `90%`（≤5只）— 连板高度打开、昨涨停正溢价！积极参与【龙头强势二波 / 趋势量价突破 / 多策略共振】主线核心。\n\n#### 二、30万模拟盘账户战绩与持仓体检\n- **总资产**：`¥299,993.65` | **累计总收益**：`-0.00%`（`¥-6.35`）\n- **资金分布**：可用现金 `¥233,413.65` | 持仓市值 `¥66,580.00`（仓位 `22.2%`）\n- **中国平安(601318)**：持仓 500股（持有0天），浮盈 `-0.01%`（¥-6.35），状态 `正常风控`，动态止损线 `¥126.02`\n\n#### 三、今日交割单逐笔归因复盘\n- 今日平仓汇总盈亏：`¥+0.00`（共 0 笔卖出 / 1 笔买入）\n- 📥 新开仓：**中国平安(601318)** 500股 @¥133.16（[均线动量回踩] 上升趋势回踩MA10(129.80)企稳转阳，RSI14=64.1，量比1.22）\n\n#### 四、策略自适应进化与熔断监控\n- 🔥 **强势加权策略**：趋势量价突破, 均线动量回踩, 布林缩口变盘突破\n- ⚠️ **降权观察策略**：RSI超跌均值回归\n- 🧊 **连亏熔断休眠**：无（全部策略健康）\n\n#### 五、明日实战盯盘备选池\n- **中国平安(601318)** [🚀主线:保险] | 综合分 `100.0` | RPS20 `54.5` | 现价 `¥133.16` / 参考止损 `¥126.02`"
     }
   ]
 }

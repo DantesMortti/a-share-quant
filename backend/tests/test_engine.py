@@ -92,6 +92,47 @@ def test_strategies_scan_and_backtest():
     assert "vwap" in min_df.columns
 
 
+def test_v25_meta_strategy_walk_forward_and_daily_review():
+    from app.backtest import run_walk_forward_audit
+    from app.daily_review import generate_daily_ai_review
+    from app.market_regime import regime_engine
+    from app.meta_strategy import compute_adaptive_strategy_weights
+
+    # 1. 验证策略自适应权重与连亏熔断引擎
+    weights = compute_adaptive_strategy_weights(lookback_days=60, slippage_pct=0.0015)
+    assert len(weights) == 7
+    for w in weights.values():
+        assert 0.0 <= w["weight"] <= 1.5
+        assert "status" in w
+
+    # 2. 验证样本外 Walk-Forward 防过拟合体检
+    wf = run_walk_forward_audit(days=120, slippage_pct=0.0015)
+    assert len(wf) == 7
+    assert all(r["grade"].startswith(("A", "B", "C")) for r in wf)
+
+    # 3. 验证每日盘后 AI 复盘战报生成
+    regime = regime_engine.get_market_regime(force_refresh=True)
+    review = generate_daily_ai_review(
+        cur_date="2026-12-17",
+        account={
+            "total_equity": 302_500.0,
+            "total_return_pct": 0.83,
+            "total_pnl": 2_500.0,
+            "cash": 230_000.0,
+            "market_value": 72_500.0,
+            "position_ratio_pct": 24.0,
+        },
+        sentiment=regime,
+        positions=[],
+        today_actions=["测试调仓"],
+        today_trades=[],
+        strategy_weights=weights,
+        resonance_opportunities=[],
+    )
+    assert "每日盘后复盘战报" in review["markdown"]
+    assert review["summary_metrics"]["total_equity"] == 302_500.0
+
+
 def test_paper_trading_t_plus_1_and_lot_size():
     # 非100股整数倍买入应拒绝
     with pytest.raises(ValueError, match="100"):
