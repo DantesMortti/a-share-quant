@@ -418,56 +418,55 @@ def main() -> None:
     # ==================== 顶部概览与养家全市场情绪周期面板 ====================
     st.title("📈 A股短线大师量化系统 V2.5")
     st.markdown(
-        f"""
-        <div>
-            <span class="badge-rule">初始资金 ¥{acc['initial_cash']:,.0f}</span>
-            <span class="badge-rule">万0.854免5 · 0印花税</span>
-            <span class="badge-hot">7大策略自适应权重 + 连亏熔断</span>
-            <span class="badge-rule">ATR动态风控 + 移动止盈 + 3日时间止损</span>
-            <span class="badge-rule">滑点压测 + Walk-Forward 体检</span>
-            <span class="badge-rule">最近结算: {acc.get('last_run_date') or '--'}</span>
-        </div>
-        """,
+        f'<div>'
+        f'<span class="badge-rule">初始资金 ¥{acc["initial_cash"]:,.0f}</span>'
+        f'<span class="badge-rule">万0.854免5 · 0印花税</span>'
+        f'<span class="badge-hot">7大策略自适应权重 + 连亏熔断</span>'
+        f'<span class="badge-rule">ATR动态风控 + 移动止盈 + 3日时间止损</span>'
+        f'<span class="badge-rule">滑点压测 + Walk-Forward 体检</span>'
+        f'<span class="badge-rule">最近结算: {acc.get("last_run_date") or "--"}</span>'
+        f'</div>',
         unsafe_allow_html=True,
     )
 
-    hot_sectors_html = "".join(
-        f"<span class='badge-hot'>🚀 {sec['name']} {sec['pct_change']:+.2f}%</span>"
-        for sec in sentiment.get("hot_sectors", [])[:5]
+    hot_sectors_list = sentiment.get("hot_sectors", [])[:5]
+    hot_sectors_html = (
+        "".join(
+            f"<span class='badge-hot'>🚀 {sec['name']} {sec['pct_change']:+.2f}%</span>"
+            for sec in hot_sectors_list
+        )
+        if hot_sectors_list
+        else "<span class='badge-rule'>板块数据更新中...</span>"
     )
     prem = sentiment.get("prev_zt_premium_pct", 0.0)
     prem_color = "#ef4444" if prem >= 0 else "#22c55e"
     regime_src = "AKShare全市场实时" if sentiment.get("source") == "akshare_full_market" else "多维广度情绪模型"
 
-    st.markdown(
-        f"""
-        <div class="ai-box">
-            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;align-items:center;">
-                <div>
-                    <span style="font-size:12px;color:#94a3b8;">🧠 养家全市场情绪周期中枢 [{regime_src}]</span>
-                    <div style="font-size:19px;font-weight:700;color:#f8fafc;margin-top:2px;">
-                        {sentiment['temperature']} 分 · {sentiment['phase_name']}
-                    </div>
-                </div>
-                <div style="font-size:12px;color:#cbd5e1;display:flex;flex-wrap:wrap;gap:14px;">
-                    <span>涨停 <b style="color:#ef4444;">{sentiment['limit_up_count']}</b> / 跌停 <b style="color:#22c55e;">{sentiment['limit_down_count']}</b></span>
-                    <span>封板率 <b>{sentiment['seal_rate_pct']}%</b></span>
-                    <span>最高连板 <b style="color:#f59e0b;">{sentiment['max_board']}板</b></span>
-                    <span>昨涨停溢价 <b style="color:{prem_color};">{prem:+.2f}%</b></span>
-                    <span>建议仓位上限 <b>{sentiment['suggested_position_cap_pct']}%</b> (≤{sentiment['suggested_max_positions']}只)</span>
-                </div>
-            </div>
-            <div style="margin-top:8px;font-size:12px;color:#93c5fd;">
-                💡 周期操盘指令：{sentiment['advice']}
-            </div>
-            <div style="margin-top:8px;">
-                <span style="font-size:12px;color:#94a3b8;margin-right:6px;">今日主线板块 Top 5：</span>
-                {hot_sectors_html}
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    regime_html = (
+        f'<div class="ai-box">'
+        f'<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;align-items:center;">'
+        f'<div>'
+        f'<span style="font-size:12px;color:#94a3b8;">🧠 养家全市场情绪周期中枢 [{regime_src}]</span>'
+        f'<div style="font-size:19px;font-weight:700;color:#f8fafc;margin-top:2px;">'
+        f'{sentiment["temperature"]} 分 · {sentiment["phase_name"]}'
+        f'</div>'
+        f'</div>'
+        f'<div style="font-size:12px;color:#cbd5e1;display:flex;flex-wrap:wrap;gap:14px;">'
+        f'<span>涨停 <b style="color:#ef4444;">{sentiment["limit_up_count"]}</b> / 跌停 <b style="color:#22c55e;">{sentiment["limit_down_count"]}</b></span>'
+        f'<span>封板率 <b>{sentiment["seal_rate_pct"]}%</b></span>'
+        f'<span>最高连板 <b style="color:#f59e0b;">{sentiment["max_board"]}板</b></span>'
+        f'<span>昨涨停溢价 <b style="color:{prem_color};">{prem:+.2f}%</b></span>'
+        f'<span>建议仓位上限 <b>{sentiment["suggested_position_cap_pct"]}%</b> (≤{sentiment["suggested_max_positions"]}只)</span>'
+        f'</div>'
+        f'</div>'
+        f'<div style="margin-top:8px;font-size:12px;color:#93c5fd;">💡 周期操盘指令：{sentiment["advice"]}</div>'
+        f'<div style="margin-top:8px;">'
+        f'<span style="font-size:12px;color:#94a3b8;margin-right:6px;">今日主线板块 Top 5：</span>'
+        f'{hot_sectors_html}'
+        f'</div>'
+        f'</div>'
     )
+    st.markdown(regime_html, unsafe_allow_html=True)
 
     # 账户核心 KPI
     k1, k2, k3, k4, k5 = st.columns(5)

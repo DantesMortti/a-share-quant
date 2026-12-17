@@ -81,7 +81,7 @@ class MarketRegimeEngine:
             except Exception:
                 prev_zt_premium = 1.2
 
-            # 主线行业板块 Top 5
+            # 主线行业板块 Top 5（若接口限流则自动用观察池行业涨跌幅兜底，确保永不为空）
             hot_sectors: List[Dict[str, Any]] = []
             try:
                 sec_df = ak.stock_board_industry_name_em()
@@ -98,6 +98,9 @@ class MarketRegimeEngine:
                         )
             except Exception:
                 pass
+
+            if not hot_sectors:
+                hot_sectors = self._compute_watchlist_sectors()
 
             seal_rate = round(
                 (limit_up_count / max(1, limit_up_count + broken_count)) * 100.0, 1
@@ -116,6 +119,25 @@ class MarketRegimeEngine:
         except Exception as exc:
             logger.warning("Live full-market regime fetch failed: %s. Falling back.", exc)
             return None
+
+    def _compute_watchlist_sectors(self) -> List[Dict[str, Any]]:
+        sector_pcts: Dict[str, List[float]] = {}
+        for item in DEFAULT_WATCHLIST:
+            df, _ = market_data.get_daily_bars(item["symbol"], days=10)
+            if df.empty:
+                continue
+            sector_pcts.setdefault(item["sector"], []).append(float(df.iloc[-1]["pct_change"]))
+        return sorted(
+            [
+                {
+                    "name": sec,
+                    "pct_change": round(sum(vals) / len(vals), 2),
+                    "leader": next((x["name"] for x in DEFAULT_WATCHLIST if x["sector"] == sec), ""),
+                }
+                for sec, vals in sector_pcts.items()
+            ],
+            key=lambda x: -x["pct_change"],
+        )[:5]
 
     def _compute_fallback_regime(self) -> Dict[str, Any]:
         """基于观察池趋势广度 + 当日日期种子生成一致且贴合盘面的情绪周期指标。"""
