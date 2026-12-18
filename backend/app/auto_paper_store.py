@@ -201,19 +201,23 @@ def run_daily_auto_session(
     strategy_id: Optional[str] = None,
     use_full_market: bool = True,
     advance_if_same_day: bool = False,
+    strict_live: bool = False,
 ) -> Dict[str, Any]:
     """
     执行一次完整的每日全盘自动模拟盘调仓：
-    - 读取持久化 JSON 状态
-    - 若跨交易日则自动解冻 T+1 持仓
-    - 全盘扫描三大短线策略信号（或指定单一策略）
-    - 先对已有持仓执行止损/止盈/卖出信号平仓
-    - 再按信号综合评分择优买入（最多4只，100股一手，万0.854免5）
-    - 更新市值、总资产、收益率、每日净值曲线与运行日志并写回 JSON
+    - strict_live=True 时启用【真实行情硬熔断锁】：若无法获取真实A股行情，直接中止交易，绝不用仿真假数据下单！
     """
     state = load_paper_state(state_file)
     cfg = state["config"]
     acc = state["account"]
+
+    # 真实行情硬熔断校验：正式自动模拟盘严禁使用系统生成的假行情下单
+    if strict_live:
+        _, probe_src = market_data.get_daily_bars(DEFAULT_WATCHLIST[0]["symbol"], days=35)
+        if not probe_src.startswith(("tencent", "akshare")):
+            raise RuntimeError(
+                f"[真实行情保护熔断] 当前行情源为 {probe_src}（非真实A股行情），已中止本次自动交易，保护真实账本不被仿真数据污染。"
+            )
 
     cur_date = market_data.get_current_market_date()
     if advance_if_same_day and acc.get("last_run_date") == cur_date:

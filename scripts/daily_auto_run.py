@@ -46,11 +46,16 @@ def main() -> None:
     if args.sim_only:
         market_data.set_mode(prefer_live=False)
 
-    state = run_daily_auto_session(
-        strategy_id=args.strategy,
-        use_full_market=not args.no_full_market,
-        advance_if_same_day=args.advance_day,
-    )
+    try:
+        state = run_daily_auto_session(
+            strategy_id=args.strategy,
+            use_full_market=not args.no_full_market,
+            advance_if_same_day=args.advance_day,
+            strict_live=not args.sim_only,
+        )
+    except RuntimeError as exc:
+        print(str(exc))
+        return
     acc = state["account"]
     latest_log = state["run_logs"][0]
     print(f"=== A股短线模拟盘运行完成 ({acc['last_run_date']}) ===")
