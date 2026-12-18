@@ -65,5 +65,6 @@ jobs:
             echo "No state changes to commit."
           else
             git commit -m "chore(paper): auto run $(date -u +'%Y-%m-%d %H:%M UTC')"
-            git push
+            git pull --rebase -X ours origin main || true
+            git push origin main
           fi
