@@ -15,9 +15,11 @@ backend/data/*.db
 frontend/node_modules/
 frontend/dist/
 
-# OS & IDE
+# OS & IDE & Local Sentinel Logs/Secrets
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
 *.log
+logs/
+scripts/notify_secrets.env
