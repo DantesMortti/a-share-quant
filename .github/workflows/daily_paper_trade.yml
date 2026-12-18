@@ -1,24 +1,18 @@
 name: Daily A-Share Auto Paper Trading
 
 on:
-  schedule:
-    # 盘中+盘后全自动巡航与手机推送（周一至周五）：
-    # 1) 北京时间 10:30 (UTC 02:30) 早盘活跃扫描 + 异动预警推送
-    - cron: "30 2 * * 1-5"
-    # 2) 北京时间 14:35 (UTC 06:35) 尾盘黄金窗口自动调仓 + 成交通知推送
-    - cron: "35 6 * * 1-5"
-    # 3) 北京时间 15:15 (UTC 07:15) 盘后最终结算 + 每日AI复盘战报推送
-    - cron: "15 7 * * 1-5"
+  # 已切换为外部精准 Cron (如 cron-job.org) 通过 workflow_dispatch 秒级准点触发，
+  # 彻底避免 GitHub 自带 schedule 延迟或重复触发。
   workflow_dispatch:
     inputs:
       sim_only:
-        description: "是否强制使用仿真行情（默认 false 使用 AKShare 真实行情）"
+        description: "是否强制使用仿真行情（默认 false 使用真实 A 股行情）"
         required: false
         default: "false"
       session:
-        description: "推送模式：auto / morning / tail / close（手动测试推荐选 close 发送完整战报）"
+        description: "推送模式：morning(早盘预警) / tail(尾盘调仓预警) / close(盘后完整复盘战报) / auto"
         required: false
-        default: "close"
+        default: "auto"
 
 permissions:
   contents: write
@@ -54,18 +48,8 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          # 按 cron 表达式精准绑定时段，彻底防止 GitHub Actions 调度延迟导致时段错乱或重复发送盘后战报
-          if [ "${{ github.event_name }}" = "schedule" ]; then
-            case "${{ github.event.schedule }}" in
-              "30 2 * * 1-5") SESSION_ARG="morning" ;;
-              "35 6 * * 1-5") SESSION_ARG="tail" ;;
-              "15 7 * * 1-5") SESSION_ARG="close" ;;
-              *) SESSION_ARG="auto" ;;
-            esac
-          else
-            SESSION_ARG="${{ github.event.inputs.session || 'close' }}"
-          fi
-          echo "Resolved session mode: $SESSION_ARG"
+          SESSION_ARG="${{ github.event.inputs.session || 'auto' }}"
+          echo "Triggered via workflow_dispatch | session=$SESSION_ARG"
           if [ "${{ github.event.inputs.sim_only }}" = "true" ]; then
             python scripts/daily_auto_run.py --sim-only --no-full-market --notify --session "$SESSION_ARG"
           else
