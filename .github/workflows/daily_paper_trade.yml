@@ -23,6 +23,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: daily-a-share-paper-trading
+  cancel-in-progress: false
+
 jobs:
   run-paper-trading:
     runs-on: ubuntu-latest
@@ -63,9 +67,9 @@ jobs:
           fi
           echo "Resolved session mode: $SESSION_ARG"
           if [ "${{ github.event.inputs.sim_only }}" = "true" ]; then
-            python scripts/daily_auto_run.py --sim-only --notify --session "$SESSION_ARG"
+            python scripts/daily_auto_run.py --sim-only --no-full-market --notify --session "$SESSION_ARG"
           else
-            python scripts/daily_auto_run.py --notify --session "$SESSION_ARG"
+            python scripts/daily_auto_run.py --no-full-market --notify --session "$SESSION_ARG"
           fi
 
       - name: Commit and push updated paper trading state

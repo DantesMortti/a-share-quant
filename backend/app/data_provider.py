@@ -1,6 +1,8 @@
 import hashlib
+import json
 import logging
 import time
+import urllib.request
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -11,6 +13,15 @@ from .config import DEFAULT_WATCHLIST, SYMBOL_MAP, get_price_limit_pct
 from .indicators import compute_indicators
 
 logger = logging.getLogger(__name__)
+
+
+def _tencent_code(symbol: str) -> str:
+    """将 6 位 A 股代码转换为腾讯财经代码格式（sh60xxxx/sh68xxxx/sz00xxxx/sz30xxxx）。"""
+    if symbol.startswith(("6", "9")):
+        return f"sh{symbol}"
+    if symbol.startswith(("8", "4")):
+        return f"bj{symbol}"
+    return f"sz{symbol}"
 
 # 股票基准价格（用于离线仿真降级，贴近真实A股价格区间）
 SIM_BASE_PRICES: Dict[str, float] = {
@@ -51,7 +62,7 @@ class MarketDataProvider:
         if not self.prefer_live:
             return "simulation"
         if self._live_available is True:
-            return "akshare_live"
+            return getattr(self, "_live_provider_name", "tencent_live")
         if self._live_available is False:
             return "simulation_fallback"
         return "auto"
@@ -93,10 +104,23 @@ class MarketDataProvider:
 
     def _fetch_base_bars(self, symbol: str, count: int) -> Tuple[pd.DataFrame, str]:
         if self.prefer_live and (self._live_available is not False or time.time() - self._last_live_check > 300):
+            # 第一主源：腾讯财经前复权日K线（海内外机房均极速畅通，解决 GitHub Actions 海外IP被东方财富封禁问题）
+            try:
+                df = self._fetch_tencent_daily(symbol, count)
+                if df is not None and len(df) >= 35:
+                    self._live_available = True
+                    self._live_provider_name = "tencent_live"
+                    self._last_live_check = time.time()
+                    return df, "tencent"
+            except Exception as exc:
+                logger.warning("Tencent daily fetch failed for %s: %s. Trying AKShare.", symbol, exc)
+
+            # 第二备源：AKShare 东方财富
             try:
                 df = self._fetch_akshare(symbol, count)
                 if df is not None and len(df) >= 40:
                     self._live_available = True
+                    self._live_provider_name = "akshare_live"
                     self._last_live_check = time.time()
                     return df, "akshare"
             except Exception as exc:
@@ -105,6 +129,44 @@ class MarketDataProvider:
                 self._last_live_check = time.time()
 
         return self._generate_simulated_bars(symbol, count), "simulation"
+
+    def _fetch_tencent_daily(self, symbol: str, count: int) -> Optional[pd.DataFrame]:
+        code = _tencent_code(symbol)
+        url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={code},day,,,{min(count, 400)},qfq"
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            raw = json.loads(resp.read().decode("utf-8", errors="ignore"))
+
+        stock_node = raw.get("data", {}).get(code, {})
+        bars = stock_node.get("qfqday") or stock_node.get("day")
+        if not bars or len(bars) < 20:
+            return None
+
+        rows = []
+        for item in bars:
+            if len(item) < 6:
+                continue
+            date_s = str(item[0])[:10]
+            open_p = float(item[1])
+            close_p = float(item[2])
+            high_p = float(item[3])
+            low_p = float(item[4])
+            vol = float(item[5])  # 手
+            amt = round(vol * 100.0 * ((open_p + close_p) / 2.0), 2)
+            rows.append(
+                {
+                    "date": date_s,
+                    "open": open_p,
+                    "high": high_p,
+                    "low": low_p,
+                    "close": close_p,
+                    "volume": vol,
+                    "amount": amt,
+                }
+            )
+        if not rows:
+            return None
+        return pd.DataFrame(rows).tail(count).reset_index(drop=True)
 
     def _fetch_akshare(self, symbol: str, count: int) -> Optional[pd.DataFrame]:
         import akshare as ak  # lazy import so startup stays fast
@@ -322,45 +384,97 @@ class MarketDataProvider:
         source = "intraday_sim"
 
         if self.prefer_live and self._live_available is not False:
+            # 第一主源：腾讯财经批量实时盘口（毫秒级一次拉完所有股票，海内外畅通）
             try:
-                cached_spot = getattr(self, "_spot_cache", None)
-                if cached_spot and (now_ts - cached_spot[0] < 20):
-                    spot_df = cached_spot[1]
-                else:
-                    import akshare as ak
-
-                    spot_df = ak.stock_zh_a_spot_em()
-                    setattr(self, "_spot_cache", (now_ts, spot_df))
-
-                if spot_df is not None and not spot_df.empty:
-                    sub = spot_df[spot_df["代码"].isin(target_symbols)]
-                    if not sub.empty:
-                        source = "akshare_realtime"
-                        self._live_available = True
-                        row_map = {str(r["代码"]): r for _, r in sub.iterrows()}
-                        for sym in target_symbols:
-                            r = row_map.get(sym)
-                            if r is None:
-                                continue
-                            meta = self.get_stock_meta(sym)
-                            quotes.append(
-                                {
-                                    "symbol": sym,
-                                    "name": str(r.get("名称", meta["name"])),
-                                    "sector": meta["sector"],
-                                    "price": round(float(r.get("最新价", 0) or 0), 2),
-                                    "pct_change": round(float(r.get("涨跌幅", 0) or 0), 2),
-                                    "open": round(float(r.get("今开", 0) or 0), 2),
-                                    "high": round(float(r.get("最高", 0) or 0), 2),
-                                    "low": round(float(r.get("最低", 0) or 0), 2),
-                                    "prev_close": round(float(r.get("昨收", 0) or 0), 2),
-                                    "vol_ratio": round(float(r.get("量比", 1.0) or 1.0), 2),
-                                    "turnover_pct": round(float(r.get("换手率", 0) or 0), 2),
-                                    "amount_yi": round(float(r.get("成交额", 0) or 0) / 1e8, 2),
-                                }
-                            )
+                codes = ",".join(_tencent_code(s) for s in target_symbols)
+                url = f"https://qt.gtimg.cn/q={codes}"
+                req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req, timeout=8) as resp:
+                    txt = resp.read().decode("gbk", errors="ignore")
+                parsed: List[Dict[str, Any]] = []
+                for line in txt.strip().splitlines():
+                    if "~" not in line:
+                        continue
+                    parts = line.split("~")
+                    if len(parts) < 50:
+                        continue
+                    sym = parts[2].strip()
+                    if sym not in target_symbols:
+                        continue
+                    meta = self.get_stock_meta(sym)
+                    price = float(parts[3] or 0)
+                    prev_c = float(parts[4] or 0)
+                    open_p = float(parts[5] or 0)
+                    high_p = float(parts[33] or price)
+                    low_p = float(parts[34] or price)
+                    pct = float(parts[32] or 0)
+                    turnover = float(parts[38] or 0) if parts[38] else 0.0
+                    vol_ratio = float(parts[49] or 1.0) if parts[49] else 1.0
+                    amt_wan = float(parts[37] or 0) if parts[37] else 0.0
+                    parsed.append(
+                        {
+                            "symbol": sym,
+                            "name": parts[1].strip() or meta["name"],
+                            "sector": meta["sector"],
+                            "price": round(price, 2),
+                            "pct_change": round(pct, 2),
+                            "open": round(open_p, 2),
+                            "high": round(high_p, 2),
+                            "low": round(low_p, 2),
+                            "prev_close": round(prev_c, 2),
+                            "vol_ratio": round(vol_ratio, 2),
+                            "turnover_pct": round(turnover, 2),
+                            "amount_yi": round(amt_wan / 10000.0, 2),
+                        }
+                    )
+                if parsed:
+                    quotes = parsed
+                    source = "tencent_realtime"
+                    self._live_available = True
             except Exception as exc:
-                logger.warning("Intraday realtime quote failed: %s. Falling back to intraday sim.", exc)
+                logger.warning("Tencent realtime quote failed: %s. Trying AKShare.", exc)
+
+            # 第二备源：AKShare 实时快照
+            if not quotes:
+                try:
+                    cached_spot = getattr(self, "_spot_cache", None)
+                    if cached_spot and (now_ts - cached_spot[0] < 20):
+                        spot_df = cached_spot[1]
+                    else:
+                        import akshare as ak
+
+                        spot_df = ak.stock_zh_a_spot_em()
+                        setattr(self, "_spot_cache", (now_ts, spot_df))
+
+                    if spot_df is not None and not spot_df.empty:
+                        sub = spot_df[spot_df["代码"].isin(target_symbols)]
+                        if not sub.empty:
+                            source = "akshare_realtime"
+                            self._live_available = True
+                            row_map = {str(r["代码"]): r for _, r in sub.iterrows()}
+                            for sym in target_symbols:
+                                r = row_map.get(sym)
+                                if r is None:
+                                    continue
+                                meta = self.get_stock_meta(sym)
+                                quotes.append(
+                                    {
+                                        "symbol": sym,
+                                        "name": str(r.get("名称", meta["name"])),
+                                        "sector": meta["sector"],
+                                        "price": round(float(r.get("最新价", 0) or 0), 2),
+                                        "pct_change": round(float(r.get("涨跌幅", 0) or 0), 2),
+                                        "open": round(float(r.get("今开", 0) or 0), 2),
+                                        "high": round(float(r.get("最高", 0) or 0), 2),
+                                        "low": round(float(r.get("最低", 0) or 0), 2),
+                                        "prev_close": round(float(r.get("昨收", 0) or 0), 2),
+                                        "vol_ratio": round(float(r.get("量比", 1.0) or 1.0), 2),
+                                        "turnover_pct": round(float(r.get("换手率", 0) or 0), 2),
+                                        "amount_yi": round(float(r.get("成交额", 0) or 0) / 1e8, 2),
+                                    }
+                                )
+                except Exception as exc:
+                    logger.warning("AKShare intraday realtime quote failed: %s. Falling back to intraday sim.", exc)
 
         if not quotes:
             # 降级：基于最新日线 + 当前30秒时间片生成平滑的盘中实时报价
@@ -402,14 +516,43 @@ class MarketDataProvider:
         }
 
     def get_intraday_minute_bars(self, symbol: str) -> Tuple[pd.DataFrame, str]:
-        """获取单只股票当日 1 分钟分时线 + 分时均价(VWAP)。"""
+        """获取单只股票当日 1 分钟分时线 + 分时均价(VWAP)（腾讯财经主源 + AKShare备源）。"""
         if self.prefer_live and self._live_available is not False:
+            # 第一主源：腾讯财经当日 1 分钟分时线
+            try:
+                code = _tencent_code(symbol)
+                url = f"https://web.ifzq.gtimg.cn/appstock/app/minute/query?code={code}"
+                req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req, timeout=8) as resp:
+                    raw = json.loads(resp.read().decode("utf-8", errors="ignore"))
+                mins = raw.get("data", {}).get(code, {}).get("data", {}).get("data", [])
+                if mins and len(mins) >= 5:
+                    rows = []
+                    prev_cum_vol = 0.0
+                    for line in mins:
+                        parts = str(line).split()
+                        if len(parts) < 4:
+                            continue
+                        hhmm = parts[0]
+                        t_str = f"{hhmm[:2]}:{hhmm[2:4]}"
+                        price = float(parts[1])
+                        cum_vol = float(parts[2])
+                        cum_amt = float(parts[3])
+                        inc_vol = max(0.0, cum_vol - prev_cum_vol)
+                        prev_cum_vol = cum_vol
+                        vwap = round(cum_amt / (cum_vol * 100.0), 2) if cum_vol > 0 else price
+                        rows.append({"time": t_str, "price": price, "vwap": vwap, "volume": inc_vol})
+                    if rows:
+                        return pd.DataFrame(rows), "tencent_min"
+            except Exception as exc:
+                logger.warning("Tencent minute bars failed for %s: %s", symbol, exc)
+
+            # 第二备源：AKShare 分时
             try:
                 import akshare as ak
 
                 raw = ak.stock_zh_a_hist_min_em(symbol=symbol, period="1", adjust="")
                 if raw is not None and not raw.empty:
-                    # 仅取最后一个交易日的分时
                     raw["时间"] = raw["时间"].astype(str)
                     last_day = raw["时间"].iloc[-1][:10]
                     day_df = raw[raw["时间"].str.startswith(last_day)].copy()

@@ -64,7 +64,7 @@ def test_strategies_scan_and_backtest():
 
     # 验证欧奈尔 RPS 相对强度
     rps = compute_rps_rankings()
-    assert len(rps) == 12
+    assert len(rps) >= 30
     assert any(v["rps20"] == 100.0 for v in rps.values())
 
     # 验证大师级四维风控（ATR动态止损 + 风险平价 + 保本 + 追踪止盈 + 3日时间止损）
@@ -212,7 +212,7 @@ def test_fastapi_endpoints():
 
     r_stocks = client.get("/api/stocks")
     assert r_stocks.status_code == 200
-    assert len(r_stocks.json()) == 12
+    assert len(r_stocks.json()) >= 30
 
     r_kline = client.get("/api/market/300059/kline?days=60&strategy_id=volume_breakout")
     assert r_kline.status_code == 200

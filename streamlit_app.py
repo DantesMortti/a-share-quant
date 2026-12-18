@@ -320,7 +320,11 @@ def render_intraday_minute_chart(symbol: str, name: str) -> go.Figure:
         row=2,
         col=1,
     )
-    src_tag = "AKShare 实时分时" if src == "akshare_min" else "拟真分时推演"
+    src_tag = (
+        "腾讯财经实时分时"
+        if src == "tencent_min"
+        else ("AKShare实时分时" if src == "akshare_min" else "拟真分时推演")
+    )
     fig.update_layout(
         title=f"{name} ({symbol}) 盘中分时走势 & 均价线 [{src_tag}]",
         template="plotly_dark",
@@ -537,7 +541,11 @@ def main() -> None:
             h1, h2 = st.columns([3, 1])
             with h1:
                 status_txt = "🟢 A股交易时段实时推送中" if snap["is_trading_time"] else "🌙 当前非交易时段（显示最新盘口/拟真脉冲）"
-                src_txt = "AKShare 实时盘口" if snap["source"] == "akshare_realtime" else "拟真盘中引擎"
+                src_txt = (
+                    "腾讯财经实时盘口"
+                    if snap["source"] == "tencent_realtime"
+                    else ("AKShare实时盘口" if snap["source"] == "akshare_realtime" else "拟真盘中引擎")
+                )
                 st.caption(f"{status_txt} | 数据源: **{src_txt}** | 更新时间: `{snap['timestamp']}`")
             with h2:
                 if st.button("🔄 立即刷新盘口", use_container_width=True):

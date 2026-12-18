@@ -25,20 +25,53 @@ MAX_POSITION_PCT = 0.25           # 单只股票最大仓位 25%
 DEFAULT_STOP_LOSS_PCT = 0.05      # 默认固定止损 -5%
 DEFAULT_TAKE_PROFIT_PCT = 0.12    # 默认固定止盈 +12%
 
-# 默认A股短线观察池（覆盖主板、创业板、科创板高流动性活跃标的）
+# 默认A股全主线短线活跃龙头池（36只，覆盖A股核心高流动性主线题材，海内外均可通过腾讯财经极速拉取）
 DEFAULT_WATCHLIST: List[Dict[str, str]] = [
+    # 互联网金融 & 券商（情绪风向标）
     {"symbol": "300059", "name": "东方财富", "sector": "互联网金融", "board": "创业板"},
-    {"symbol": "300750", "name": "宁德时代", "sector": "新能源", "board": "创业板"},
-    {"symbol": "002594", "name": "比亚迪", "sector": "新能源汽车", "board": "主板"},
+    {"symbol": "300033", "name": "同花顺", "sector": "互联网金融", "board": "创业板"},
     {"symbol": "600030", "name": "中信证券", "sector": "券商", "board": "主板"},
+    {"symbol": "601688", "name": "华泰证券", "sector": "券商", "board": "主板"},
+    # AI 算力 & 光模块 & 大模型
+    {"symbol": "300308", "name": "中际旭创", "sector": "AI算力", "board": "创业板"},
+    {"symbol": "300502", "name": "新易盛", "sector": "AI算力", "board": "创业板"},
+    {"symbol": "601138", "name": "工业富联", "sector": "AI算力", "board": "主板"},
+    {"symbol": "000977", "name": "浪潮信息", "sector": "AI算力", "board": "主板"},
     {"symbol": "002230", "name": "科大讯飞", "sector": "人工智能", "board": "主板"},
+    {"symbol": "688111", "name": "金山办公", "sector": "人工智能", "board": "科创板"},
+    # 半导体芯片（自主可控主线）
     {"symbol": "688981", "name": "中芯国际", "sector": "半导体", "board": "科创板"},
-    {"symbol": "300308", "name": "中际旭创", "sector": "算力光模块", "board": "创业板"},
+    {"symbol": "688041", "name": "海光信息", "sector": "半导体", "board": "科创板"},
+    {"symbol": "688256", "name": "寒武纪", "sector": "半导体", "board": "科创板"},
+    {"symbol": "002371", "name": "北方华创", "sector": "半导体", "board": "主板"},
+    {"symbol": "603501", "name": "韦尔股份", "sector": "半导体", "board": "主板"},
+    # 人形机器人 & 智能制造
+    {"symbol": "300124", "name": "汇川技术", "sector": "机器人", "board": "创业板"},
+    {"symbol": "002050", "name": "三花智控", "sector": "机器人", "board": "主板"},
+    {"symbol": "601689", "name": "拓普集团", "sector": "机器人", "board": "主板"},
+    # 新能源 & 智能汽车
+    {"symbol": "300750", "name": "宁德时代", "sector": "新能源", "board": "创业板"},
+    {"symbol": "002594", "name": "比亚迪", "sector": "智能汽车", "board": "主板"},
     {"symbol": "601127", "name": "赛力斯", "sector": "智能汽车", "board": "主板"},
-    {"symbol": "000001", "name": "平安银行", "sector": "银行", "board": "主板"},
-    {"symbol": "601318", "name": "中国平安", "sector": "保险", "board": "主板"},
+    {"symbol": "000625", "name": "长安汽车", "sector": "智能汽车", "board": "主板"},
+    {"symbol": "300274", "name": "阳光电源", "sector": "新能源", "board": "创业板"},
+    # 消费电子 & 通信
+    {"symbol": "002475", "name": "立讯精密", "sector": "消费电子", "board": "主板"},
+    {"symbol": "000063", "name": "中兴通讯", "sector": "通信设备", "board": "主板"},
+    {"symbol": "002241", "name": "歌尔股份", "sector": "消费电子", "board": "主板"},
+    # 国防军工 & 低空经济
+    {"symbol": "600893", "name": "航发动力", "sector": "国防军工", "board": "主板"},
+    {"symbol": "600760", "name": "中航沈飞", "sector": "国防军工", "board": "主板"},
+    {"symbol": "002085", "name": "万丰奥威", "sector": "低空经济", "board": "主板"},
+    # 医药创新
+    {"symbol": "603259", "name": "药明康德", "sector": "创新药", "board": "主板"},
+    {"symbol": "600276", "name": "恒瑞医药", "sector": "创新药", "board": "主板"},
+    # 大消费 & 金融权重
     {"symbol": "600519", "name": "贵州茅台", "sector": "白酒消费", "board": "主板"},
     {"symbol": "000858", "name": "五粮液", "sector": "白酒消费", "board": "主板"},
+    {"symbol": "601318", "name": "中国平安", "sector": "保险", "board": "主板"},
+    {"symbol": "000001", "name": "平安银行", "sector": "银行", "board": "主板"},
+    {"symbol": "600036", "name": "招商银行", "sector": "银行", "board": "主板"},
 ]
 
 SYMBOL_MAP: Dict[str, Dict[str, str]] = {item["symbol"]: item for item in DEFAULT_WATCHLIST}
