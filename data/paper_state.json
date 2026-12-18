@@ -21,7 +21,7 @@
     "total_return_pct": -0.0,
     "position_ratio_pct": 43.7,
     "last_run_date": "2026-12-18",
-    "updated_at": "2026-12-18 15:49:05",
+    "updated_at": "2026-12-18 08:05:42",
     "data_mode": "tencent_live",
     "scanned_count": 36
   },
@@ -110,6 +110,17 @@
     }
   ],
   "run_logs": [
+    {
+      "date": "2026-12-18",
+      "timestamp": "2026-12-18 08:05:42",
+      "data_mode": "tencent_live",
+      "scanned_stocks": 36,
+      "actions": [
+        "今日全盘扫描完成，无新增调仓成交"
+      ],
+      "total_equity": 299987.5,
+      "return_pct": -0.0
+    },
     {
       "date": "2026-12-18",
       "timestamp": "2026-12-18 15:49:05",
@@ -1328,7 +1339,7 @@
   "daily_reviews": [
     {
       "date": "2026-12-18",
-      "generated_at": "2026-12-18 15:49:05",
+      "generated_at": "2026-12-18 08:05:42",
       "headline": "2026-12-18 | 发酵主升期 · 积极进攻(61.6分) | 总资产 ¥299,987.50 (-0.00%)",
       "summary_metrics": {
         "total_equity": 299987.5,
