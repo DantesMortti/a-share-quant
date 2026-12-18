@@ -1,7 +1,7 @@
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -338,12 +338,31 @@ def render_intraday_minute_chart(symbol: str, name: str) -> go.Figure:
     return fig
 
 
-def _build_position_alerts(positions: List[Dict[str, Any]], quote_map: Dict[str, Dict[str, Any]]) -> List[str]:
+def _safe_live_price(pos: Dict[str, Any], q: Optional[Dict[str, Any]], is_real_source: bool) -> Tuple[float, float]:
+    """
+    安全获取持仓盘中价格（双层防脏数据/防仿真污染护盾）：
+    1. 若当前盘口为仿真降级 (intraday_sim)，绝不混入随机仿真价，直接锁定持仓真实结算价！
+    2. 即便为实时源，若报价偏离基准价超过 ±35%（超出A股单日物理涨跌停极限），自动拦截丢弃。
+    """
+    base_p = float(pos["last_price"])
+    base_day_pct = float(pos.get("day_pct", 0.0))
+    if not is_real_source or not q:
+        return base_p, base_day_pct
+    live_p = float(q.get("price", 0) or 0)
+    if live_p <= 0 or (base_p > 0 and abs(live_p / base_p - 1.0) > 0.35):
+        return base_p, base_day_pct
+    return live_p, float(q.get("pct_change", base_day_pct))
+
+
+def _build_position_alerts(
+    positions: List[Dict[str, Any]],
+    quote_map: Dict[str, Dict[str, Any]],
+    is_real_source: bool = True,
+) -> List[str]:
     alerts: List[str] = []
     for pos in positions:
         sym = pos["symbol"]
-        q = quote_map.get(sym)
-        price = float(q["price"]) if q else float(pos["last_price"])
+        price, _ = _safe_live_price(pos, quote_map.get(sym), is_real_source)
         sl = pos.get("stop_loss")
         tp = pos.get("take_profit")
         if sl and price <= float(sl) * 1.012:
@@ -539,20 +558,28 @@ def main() -> None:
             quote_map = {q["symbol"]: q for q in quotes}
 
             h1, h2 = st.columns([3, 1])
+            is_real_quote = snap["source"] in ("tencent_realtime", "sina_realtime", "akshare_realtime")
             with h1:
-                status_txt = "🟢 A股交易时段实时推送中" if snap["is_trading_time"] else "🌙 当前非交易时段（显示最新盘口/拟真脉冲）"
+                status_txt = "🟢 A股交易时段实时推送中" if snap["is_trading_time"] else "🌙 当前非交易时段（显示最新盘口）"
                 src_txt = (
                     "腾讯财经实时盘口"
                     if snap["source"] == "tencent_realtime"
-                    else ("AKShare实时盘口" if snap["source"] == "akshare_realtime" else "拟真盘中引擎")
+                    else (
+                        "新浪财经实时盘口"
+                        if snap["source"] == "sina_realtime"
+                        else ("AKShare实时盘口" if snap["source"] == "akshare_realtime" else "离线保护模式(未混入仿真价)")
+                    )
                 )
                 st.caption(f"{status_txt} | 数据源: **{src_txt}** | 更新时间: `{snap['timestamp']}`")
             with h2:
                 if st.button("🔄 立即刷新盘口", use_container_width=True):
                     st.rerun(scope="fragment")
 
+            if not is_real_quote:
+                st.warning("⚠️ 当前云端节点实时盘口暂不可用，持仓估值与风控预警已自动锁定为最新真实结算价（严禁混入随机仿真价）。")
+
             # 智能持仓盘中预警
-            alerts = _build_position_alerts(state["positions"], quote_map)
+            alerts = _build_position_alerts(state["positions"], quote_map, is_real_source=is_real_quote)
             for al in alerts:
                 st.warning(al)
 
@@ -561,9 +588,7 @@ def main() -> None:
                 live_mv = 0.0
                 live_rows = []
                 for pos in state["positions"]:
-                    q = quote_map.get(pos["symbol"])
-                    live_p = float(q["price"]) if q else float(pos["last_price"])
-                    day_pct = float(q["pct_change"]) if q else float(pos.get("day_pct", 0.0))
+                    live_p, day_pct = _safe_live_price(pos, quote_map.get(pos["symbol"]), is_real_quote)
                     qty = int(pos["total_qty"])
                     mv = round(qty * live_p, 2)
                     live_pnl = round(mv - qty * float(pos["avg_cost"]), 2)

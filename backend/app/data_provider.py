@@ -103,8 +103,8 @@ class MarketDataProvider:
         return full_df, source
 
     def _fetch_base_bars(self, symbol: str, count: int) -> Tuple[pd.DataFrame, str]:
-        if self.prefer_live and (self._live_available is not False or time.time() - self._last_live_check > 300):
-            # 第一主源：腾讯财经前复权日K线（海内外机房均极速畅通，解决 GitHub Actions 海外IP被东方财富封禁问题）
+        if self.prefer_live:
+            # 第一主源：腾讯财经前复权日K线（海内外机房均极速畅通，独立尝试不受 AKShare 状态影响）
             try:
                 df = self._fetch_tencent_daily(symbol, count)
                 if df is not None and len(df) >= 35:
@@ -116,17 +116,18 @@ class MarketDataProvider:
                 logger.warning("Tencent daily fetch failed for %s: %s. Trying AKShare.", symbol, exc)
 
             # 第二备源：AKShare 东方财富
-            try:
-                df = self._fetch_akshare(symbol, count)
-                if df is not None and len(df) >= 40:
-                    self._live_available = True
-                    self._live_provider_name = "akshare_live"
+            if self._live_available is not False or time.time() - self._last_live_check > 300:
+                try:
+                    df = self._fetch_akshare(symbol, count)
+                    if df is not None and len(df) >= 40:
+                        self._live_available = True
+                        self._live_provider_name = "akshare_live"
+                        self._last_live_check = time.time()
+                        return df, "akshare"
+                except Exception as exc:
+                    logger.warning("AKShare fetch failed for %s: %s. Falling back to simulation.", symbol, exc)
+                    self._live_available = False
                     self._last_live_check = time.time()
-                    return df, "akshare"
-            except Exception as exc:
-                logger.warning("AKShare fetch failed for %s: %s. Falling back to simulation.", symbol, exc)
-                self._live_available = False
-                self._last_live_check = time.time()
 
         return self._generate_simulated_bars(symbol, count), "simulation"
 
@@ -383,7 +384,7 @@ class MarketDataProvider:
         quotes: List[Dict[str, Any]] = []
         source = "intraday_sim"
 
-        if self.prefer_live and self._live_available is not False:
+        if self.prefer_live:
             # 第一主源：腾讯财经批量实时盘口（毫秒级一次拉完所有股票，海内外畅通）
             try:
                 codes = ",".join(_tencent_code(s) for s in target_symbols)
@@ -411,6 +412,8 @@ class MarketDataProvider:
                     turnover = float(parts[38] or 0) if parts[38] else 0.0
                     vol_ratio = float(parts[49] or 1.0) if parts[49] else 1.0
                     amt_wan = float(parts[37] or 0) if parts[37] else 0.0
+                    if price <= 0:
+                        continue
                     parsed.append(
                         {
                             "symbol": sym,
@@ -432,7 +435,66 @@ class MarketDataProvider:
                     source = "tencent_realtime"
                     self._live_available = True
             except Exception as exc:
-                logger.warning("Tencent realtime quote failed: %s. Trying AKShare.", exc)
+                logger.warning("Tencent realtime quote failed: %s. Trying Sina Finance.", exc)
+
+            # 第二主源：新浪财经批量实时盘口（海外云机房极稳备用）
+            if not quotes:
+                try:
+                    codes = ",".join(_tencent_code(s) for s in target_symbols)
+                    url = f"https://hq.sinajs.cn/list={codes}"
+                    req = urllib.request.Request(
+                        url,
+                        headers={
+                            "User-Agent": "Mozilla/5.0",
+                            "Referer": "https://finance.sina.com.cn/",
+                        },
+                    )
+                    with urllib.request.urlopen(req, timeout=8) as resp:
+                        txt = resp.read().decode("gbk", errors="ignore")
+                    parsed_sina: List[Dict[str, Any]] = []
+                    for line in txt.strip().splitlines():
+                        if '="' not in line:
+                            continue
+                        left, right = line.split('="', 1)
+                        sym = left.strip()[-6:]
+                        if sym not in target_symbols:
+                            continue
+                        fields = right.rstrip('";').split(",")
+                        if len(fields) < 10:
+                            continue
+                        name = fields[0].strip()
+                        open_p = float(fields[1] or 0)
+                        prev_c = float(fields[2] or 0)
+                        price = float(fields[3] or 0)
+                        high_p = float(fields[4] or price)
+                        low_p = float(fields[5] or price)
+                        amt = float(fields[9] or 0)
+                        if price <= 0:
+                            continue
+                        pct = round((price / prev_c - 1.0) * 100.0, 2) if prev_c > 0 else 0.0
+                        meta = self.get_stock_meta(sym)
+                        parsed_sina.append(
+                            {
+                                "symbol": sym,
+                                "name": name or meta["name"],
+                                "sector": meta["sector"],
+                                "price": round(price, 2),
+                                "pct_change": pct,
+                                "open": round(open_p, 2),
+                                "high": round(high_p, 2),
+                                "low": round(low_p, 2),
+                                "prev_close": round(prev_c, 2),
+                                "vol_ratio": 1.0,
+                                "turnover_pct": 0.0,
+                                "amount_yi": round(amt / 1e8, 2),
+                            }
+                        )
+                    if parsed_sina:
+                        quotes = parsed_sina
+                        source = "sina_realtime"
+                        self._live_available = True
+                except Exception as exc:
+                    logger.warning("Sina realtime quote failed: %s. Trying AKShare.", exc)
 
             # 第二备源：AKShare 实时快照
             if not quotes:
@@ -517,7 +579,7 @@ class MarketDataProvider:
 
     def get_intraday_minute_bars(self, symbol: str) -> Tuple[pd.DataFrame, str]:
         """获取单只股票当日 1 分钟分时线 + 分时均价(VWAP)（腾讯财经主源 + AKShare备源）。"""
-        if self.prefer_live and self._live_available is not False:
+        if self.prefer_live:
             # 第一主源：腾讯财经当日 1 分钟分时线
             try:
                 code = _tencent_code(symbol)
