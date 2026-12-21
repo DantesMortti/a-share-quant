@@ -75,7 +75,21 @@ def main() -> None:
             print("[推送提示] 未检测到任何推送密钥（GitHub Secrets / 环境变量），已安静跳过。")
             return
 
-        mode = _detect_session_mode() if args.session == "auto" else args.session
+        bj_now = datetime.now(timezone(timedelta(hours=8)))
+        bj_hm = bj_now.hour * 100 + bj_now.minute
+        bj_time_str = bj_now.strftime("%H:%M")
+
+        # 智能时间防呆纠偏：即使外部 Cron 复制任务时误传了 morning，也按当前真实北京时间自动纠正时段
+        detected_mode = _detect_session_mode()
+        if args.session == "auto":
+            mode = detected_mode
+        elif bj_hm >= 1500:
+            mode = "close"
+        elif 1300 <= bj_hm < 1500 and args.session == "morning":
+            mode = "tail"
+        else:
+            mode = args.session
+
         if mode == "close":
             reviews = state.get("daily_reviews", [])
             if reviews:
@@ -84,7 +98,7 @@ def main() -> None:
                 res = notifier.send_markdown(title, rev["markdown"])
                 print(f"[盘后战报推送] 渠道 {channels} -> 成功 {res['success_count']}/{res['sent_count']}")
         else:
-            label = "早盘10:30巡航" if mode == "morning" else "尾盘14:35黄金窗口"
+            label = f"早盘({bj_time_str})巡航" if mode == "morning" else f"尾盘({bj_time_str})黄金窗口"
             alert_md = build_intraday_alert_markdown(state, session_label=label)
             if alert_md:
                 title = f"🚨 A股短线{label}预警 | {acc['last_run_date']}"
