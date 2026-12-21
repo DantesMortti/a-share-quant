@@ -14,60 +14,18 @@
   },
   "account": {
     "initial_cash": 300000.0,
-    "cash": 27140.96,
-    "market_value": 276139.0,
-    "total_equity": 303279.96,
-    "total_pnl": 3279.96,
-    "total_return_pct": 1.09,
-    "position_ratio_pct": 91.1,
+    "cash": 159767.31,
+    "market_value": 141969.0,
+    "total_equity": 301736.31,
+    "total_pnl": 1736.31,
+    "total_return_pct": 0.58,
+    "position_ratio_pct": 47.1,
     "last_run_date": "2026-12-21",
-    "updated_at": "2026-12-21 09:47:43",
-    "data_mode": "tencent_realtime",
+    "updated_at": "2026-12-21 02:31:44",
+    "data_mode": "tencent_live",
     "scanned_count": 36
   },
   "positions": [
-    {
-      "symbol": "688111",
-      "name": "金山办公",
-      "total_qty": 300,
-      "frozen_qty": 0,
-      "available_qty": 300,
-      "avg_cost": 208.6199,
-      "last_price": 216.18,
-      "highest_price": 216.18,
-      "holding_days": 1,
-      "risk_stage": "正常风控",
-      "market_value": 64854.0,
-      "unrealized_pnl": 2268.03,
-      "pnl_pct": 3.62,
-      "strategy_id": "rsi_reversion",
-      "strategy_name": "RSI超跌均值回归",
-      "stop_loss": 197.65,
-      "take_profit": 227.37,
-      "buy_date": "2026-12-18",
-      "day_pct": 3.63
-    },
-    {
-      "symbol": "600276",
-      "name": "恒瑞医药",
-      "total_qty": 1500,
-      "frozen_qty": 0,
-      "available_qty": 1500,
-      "avg_cost": 45.6044,
-      "last_price": 45.68,
-      "highest_price": 45.74,
-      "holding_days": 1,
-      "risk_stage": "正常风控",
-      "market_value": 68520.0,
-      "unrealized_pnl": 113.4,
-      "pnl_pct": 0.17,
-      "strategy_id": "rsi_reversion",
-      "strategy_name": "RSI超跌均值回归",
-      "stop_loss": 43.55,
-      "take_profit": 49.7,
-      "buy_date": "2026-12-18",
-      "day_pct": 0.18
-    },
     {
       "symbol": "002230",
       "name": "科大讯飞",
@@ -75,19 +33,19 @@
       "frozen_qty": 1900,
       "available_qty": 0,
       "avg_cost": 36.8335,
-      "last_price": 37.31,
+      "last_price": 36.81,
       "highest_price": 37.38,
       "holding_days": 0,
       "risk_stage": "正常风控",
-      "market_value": 70889.0,
-      "unrealized_pnl": 905.35,
-      "pnl_pct": 1.29,
+      "market_value": 69939.0,
+      "unrealized_pnl": -44.65,
+      "pnl_pct": -0.06,
       "strategy_id": "intraday_surge",
       "strategy_name": "盘中放量急拉",
       "stop_loss": 35.17,
       "take_profit": 41.25,
       "buy_date": "2026-12-21",
-      "day_pct": 7.34
+      "day_pct": 5.9
     },
     {
       "symbol": "601689",
@@ -96,22 +54,50 @@
       "frozen_qty": 1400,
       "available_qty": 0,
       "avg_cost": 51.3449,
-      "last_price": 51.34,
-      "highest_price": 51.34,
+      "last_price": 51.45,
+      "highest_price": 51.45,
       "holding_days": 0,
       "risk_stage": "正常风控",
-      "market_value": 71876.0,
-      "unrealized_pnl": -6.86,
-      "pnl_pct": -0.01,
+      "market_value": 72030.0,
+      "unrealized_pnl": 147.14,
+      "pnl_pct": 0.2,
       "strategy_id": "intraday_surge",
       "strategy_name": "盘中放量急拉",
       "stop_loss": 49.03,
       "take_profit": 57.5,
       "buy_date": "2026-12-21",
-      "day_pct": 3.2
+      "day_pct": 3.42
     }
   ],
   "trades": [
+    {
+      "trade_date": "2026-12-21",
+      "timestamp": "2026-12-21 02:31:44",
+      "symbol": "600276",
+      "name": "恒瑞医药",
+      "side": "SELL",
+      "quantity": 1500,
+      "price": 45.23,
+      "amount": 67845.0,
+      "fee": 6.47,
+      "realized_pnl": -568.07,
+      "strategy_id": "multi_ensemble",
+      "reason": "[米勒维尼VCP突破] 跌破10日均线(47.66)，VCP突破动能转弱离场"
+    },
+    {
+      "trade_date": "2026-12-21",
+      "timestamp": "2026-12-21 02:31:44",
+      "symbol": "688111",
+      "name": "金山办公",
+      "side": "SELL",
+      "quantity": 300,
+      "price": 215.98,
+      "amount": 64794.0,
+      "fee": 6.18,
+      "realized_pnl": 2201.85,
+      "strategy_id": "multi_ensemble",
+      "reason": "[均线动量回踩] 跌破20日趋势线(219.95)或RSI超买(46.5)转弱，执行止盈/止损"
+    },
     {
       "trade_date": "2026-12-21",
       "timestamp": "2026-12-21 09:47:43",
@@ -177,9 +163,29 @@
       "market_value": 130980.0,
       "return_pct": -0.0,
       "positions_count": 2
+    },
+    {
+      "date": "2026-12-21",
+      "total_equity": 301736.31,
+      "cash": 159767.31,
+      "market_value": 141969.0,
+      "return_pct": 0.58,
+      "positions_count": 2
     }
   ],
   "run_logs": [
+    {
+      "date": "2026-12-21",
+      "timestamp": "2026-12-21 02:31:44",
+      "data_mode": "tencent_live",
+      "scanned_stocks": 36,
+      "actions": [
+        "卖出 金山办公(688111) 300股 @¥215.98，盈亏 ¥+2,201.85（费¥6.18）",
+        "卖出 恒瑞医药(600276) 1500股 @¥45.23，盈亏 ¥-568.07（费¥6.47）"
+      ],
+      "total_equity": 301736.31,
+      "return_pct": 0.58
+    },
     {
       "date": "2026-12-21",
       "timestamp": "2026-12-21 09:47:43",
@@ -228,43 +234,83 @@
   ],
   "latest_signals": [
     {
-      "symbol": "688111",
-      "name": "金山办公",
-      "strategy_id": "rsi_reversion",
-      "strategy_name": "RSI超跌均值回归",
-      "action": "BUY",
-      "score": 100.0,
-      "price": 208.6,
-      "date": "2026-12-18",
-      "reason": "RSI超卖(RSI6=25.6/RSI14=37.1)且触及布林下轨(203.93)止跌",
-      "stop_loss": 199.21,
-      "take_profit": 227.37,
-      "suggested_pct": 0.18,
-      "metrics": {
-        "rsi6": 25.6,
-        "rsi14": 37.1,
-        "boll_lower": 203.93,
-        "boll_mid": 220.25
-      }
-    },
-    {
-      "symbol": "688041",
-      "name": "海光信息",
+      "symbol": "000977",
+      "name": "浪潮信息",
       "strategy_id": "ma_pullback",
       "strategy_name": "均线动量回踩",
       "action": "BUY",
       "score": 100.0,
-      "price": 197.0,
-      "date": "2026-12-18",
-      "reason": "上升趋势回踩MA10(200.53)企稳转阳，RSI14=51.2，量比0.86",
-      "stop_loss": 187.15,
-      "take_profit": 220.64,
+      "price": 47.54,
+      "date": "2026-12-21",
+      "reason": "上升趋势回踩MA10(47.63)企稳转阳，RSI14=44.1，量比0.55",
+      "stop_loss": 45.16,
+      "take_profit": 53.24,
       "suggested_pct": 0.22,
       "metrics": {
-        "ma10": 200.53,
-        "ma20": 191.84,
-        "rsi14": 51.2,
-        "vol_ratio": 0.86
+        "ma10": 47.63,
+        "ma20": 47.38,
+        "rsi14": 44.1,
+        "vol_ratio": 0.55
+      }
+    },
+    {
+      "symbol": "300124",
+      "name": "汇川技术",
+      "strategy_id": "ma_pullback",
+      "strategy_name": "均线动量回踩",
+      "action": "BUY",
+      "score": 100.0,
+      "price": 57.58,
+      "date": "2026-12-21",
+      "reason": "上升趋势回踩MA10(56.13)企稳转阳，RSI14=59.7，量比0.27",
+      "stop_loss": 54.24,
+      "take_profit": 64.49,
+      "suggested_pct": 0.22,
+      "metrics": {
+        "ma10": 56.13,
+        "ma20": 55.06,
+        "rsi14": 59.7,
+        "vol_ratio": 0.27
+      }
+    },
+    {
+      "symbol": "002050",
+      "name": "三花智控",
+      "strategy_id": "ma_pullback",
+      "strategy_name": "均线动量回踩",
+      "action": "BUY",
+      "score": 100.0,
+      "price": 35.05,
+      "date": "2026-12-21",
+      "reason": "上升趋势回踩MA10(34.22)企稳转阳，RSI14=54.3，量比0.32",
+      "stop_loss": 33.3,
+      "take_profit": 39.26,
+      "suggested_pct": 0.22,
+      "metrics": {
+        "ma10": 34.22,
+        "ma20": 33.89,
+        "rsi14": 54.3,
+        "vol_ratio": 0.32
+      }
+    },
+    {
+      "symbol": "601127",
+      "name": "赛力斯",
+      "strategy_id": "ma_pullback",
+      "strategy_name": "均线动量回踩",
+      "action": "BUY",
+      "score": 100.0,
+      "price": 42.17,
+      "date": "2026-12-21",
+      "reason": "上升趋势回踩MA10(42.03)企稳转阳，RSI14=51.3，量比0.33",
+      "stop_loss": 40.06,
+      "take_profit": 47.23,
+      "suggested_pct": 0.22,
+      "metrics": {
+        "ma10": 42.03,
+        "ma20": 41.17,
+        "rsi14": 51.3,
+        "vol_ratio": 0.33
       }
     },
     {
@@ -274,17 +320,37 @@
       "strategy_name": "均线动量回踩",
       "action": "BUY",
       "score": 100.0,
-      "price": 27.67,
-      "date": "2026-12-18",
-      "reason": "上升趋势回踩MA10(27.30)企稳转阳，RSI14=52.0，量比1.90",
-      "stop_loss": 26.29,
-      "take_profit": 30.99,
+      "price": 28.26,
+      "date": "2026-12-21",
+      "reason": "上升趋势回踩MA10(27.44)企稳转阳，RSI14=57.4，量比0.72",
+      "stop_loss": 26.84,
+      "take_profit": 31.65,
       "suggested_pct": 0.22,
       "metrics": {
-        "ma10": 27.3,
-        "ma20": 27.17,
-        "rsi14": 52.0,
-        "vol_ratio": 1.9
+        "ma10": 27.44,
+        "ma20": 27.25,
+        "rsi14": 57.4,
+        "vol_ratio": 0.72
+      }
+    },
+    {
+      "symbol": "002085",
+      "name": "万丰奥威",
+      "strategy_id": "ma_pullback",
+      "strategy_name": "均线动量回踩",
+      "action": "BUY",
+      "score": 100.0,
+      "price": 8.36,
+      "date": "2026-12-21",
+      "reason": "上升趋势回踩MA10(8.24)企稳转阳，RSI14=51.2，量比0.71",
+      "stop_loss": 7.94,
+      "take_profit": 9.36,
+      "suggested_pct": 0.22,
+      "metrics": {
+        "ma10": 8.24,
+        "ma20": 8.15,
+        "rsi14": 51.2,
+        "vol_ratio": 0.71
       }
     },
     {
@@ -294,57 +360,37 @@
       "strategy_name": "均线动量回踩",
       "action": "BUY",
       "score": 100.0,
-      "price": 153.5,
-      "date": "2026-12-18",
-      "reason": "上升趋势回踩MA10(150.21)企稳转阳，RSI14=56.5，量比0.84",
-      "stop_loss": 145.82,
-      "take_profit": 171.92,
+      "price": 154.81,
+      "date": "2026-12-21",
+      "reason": "上升趋势回踩MA10(150.44)企稳转阳，RSI14=58.2，量比0.50",
+      "stop_loss": 147.07,
+      "take_profit": 173.39,
       "suggested_pct": 0.22,
       "metrics": {
-        "ma10": 150.21,
-        "ma20": 149.78,
-        "rsi14": 56.5,
-        "vol_ratio": 0.84
+        "ma10": 150.44,
+        "ma20": 150.2,
+        "rsi14": 58.2,
+        "vol_ratio": 0.5
       }
     },
     {
       "symbol": "600276",
       "name": "恒瑞医药",
-      "strategy_id": "rsi_reversion",
-      "strategy_name": "RSI超跌均值回归",
-      "action": "BUY",
-      "score": 100.0,
-      "price": 45.6,
-      "date": "2026-12-18",
-      "reason": "RSI超卖(RSI6=16.2/RSI14=33.1)且触及布林下轨(46.05)止跌",
-      "stop_loss": 43.55,
-      "take_profit": 49.7,
-      "suggested_pct": 0.18,
+      "strategy_id": "vcp_breakout",
+      "strategy_name": "米勒维尼VCP突破",
+      "action": "SELL",
+      "score": 78.0,
+      "price": 45.23,
+      "date": "2026-12-21",
+      "reason": "跌破10日均线(47.66)，VCP突破动能转弱离场",
+      "stop_loss": 43.52,
+      "take_profit": 52.47,
+      "suggested_pct": 0.24,
       "metrics": {
-        "rsi6": 16.2,
-        "rsi14": 33.1,
-        "boll_lower": 46.05,
-        "boll_mid": 48.01
-      }
-    },
-    {
-      "symbol": "600519",
-      "name": "贵州茅台",
-      "strategy_id": "ma_pullback",
-      "strategy_name": "均线动量回踩",
-      "action": "BUY",
-      "score": 100.0,
-      "price": 1516.44,
-      "date": "2026-12-18",
-      "reason": "上升趋势回踩MA10(1500.23)企稳转阳，RSI14=64.3，量比1.01",
-      "stop_loss": 1440.62,
-      "take_profit": 1698.41,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "ma10": 1500.23,
-        "ma20": 1474.39,
-        "rsi14": 64.3,
-        "vol_ratio": 1.01
+        "early_range_pct": 8.4,
+        "tight_range_pct": 9.9,
+        "pivot_high": 49.69,
+        "vol_ratio": 0.32
       }
     },
     {
@@ -354,17 +400,17 @@
       "strategy_name": "MACD水上金叉",
       "action": "SELL",
       "score": 75.0,
-      "price": 17.94,
-      "date": "2026-12-18",
-      "reason": "MACD死叉转弱或跌破MA10(18.16)，触发离场保护",
-      "stop_loss": 17.04,
-      "take_profit": 20.27,
+      "price": 17.99,
+      "date": "2026-12-21",
+      "reason": "MACD死叉转弱或跌破MA10(18.13)，触发离场保护",
+      "stop_loss": 17.09,
+      "take_profit": 20.33,
       "suggested_pct": 0.22,
       "metrics": {
-        "macd": -0.1,
-        "macd_signal": -0.056,
-        "vol_ratio": 0.96,
-        "rsi14": 43.3
+        "macd": -0.105,
+        "macd_signal": -0.066,
+        "vol_ratio": 0.41,
+        "rsi14": 44.5
       }
     },
     {
@@ -374,17 +420,17 @@
       "strategy_name": "MACD水上金叉",
       "action": "SELL",
       "score": 75.0,
-      "price": 195.0,
-      "date": "2026-12-18",
-      "reason": "MACD死叉转弱或跌破MA10(198.05)，触发离场保护",
-      "stop_loss": 185.25,
-      "take_profit": 220.35,
+      "price": 197.12,
+      "date": "2026-12-21",
+      "reason": "MACD死叉转弱或跌破MA10(197.86)，触发离场保护",
+      "stop_loss": 187.26,
+      "take_profit": 222.75,
       "suggested_pct": 0.22,
       "metrics": {
-        "macd": -1.539,
-        "macd_signal": -0.937,
-        "vol_ratio": 0.82,
-        "rsi14": 44.2
+        "macd": -1.48,
+        "macd_signal": -1.046,
+        "vol_ratio": 0.79,
+        "rsi14": 47.1
       }
     },
     {
@@ -394,17 +440,17 @@
       "strategy_name": "MACD水上金叉",
       "action": "SELL",
       "score": 75.0,
-      "price": 25.15,
-      "date": "2026-12-18",
-      "reason": "MACD死叉转弱或跌破MA10(25.30)，触发离场保护",
-      "stop_loss": 23.89,
-      "take_profit": 28.42,
+      "price": 25.19,
+      "date": "2026-12-21",
+      "reason": "MACD死叉转弱或跌破MA10(25.28)，触发离场保护",
+      "stop_loss": 23.93,
+      "take_profit": 28.46,
       "suggested_pct": 0.22,
       "metrics": {
-        "macd": -0.078,
-        "macd_signal": -0.054,
-        "vol_ratio": 1.02,
-        "rsi14": 44.9
+        "macd": -0.082,
+        "macd_signal": -0.06,
+        "vol_ratio": 0.44,
+        "rsi14": 45.8
       }
     },
     {
@@ -414,97 +460,37 @@
       "strategy_name": "MACD水上金叉",
       "action": "SELL",
       "score": 75.0,
-      "price": 16.85,
-      "date": "2026-12-18",
-      "reason": "MACD死叉转弱或跌破MA10(17.01)，触发离场保护",
-      "stop_loss": 16.01,
-      "take_profit": 19.04,
+      "price": 16.86,
+      "date": "2026-12-21",
+      "reason": "MACD死叉转弱或跌破MA10(16.98)，触发离场保护",
+      "stop_loss": 16.02,
+      "take_profit": 19.05,
       "suggested_pct": 0.22,
       "metrics": {
         "macd": -0.149,
-        "macd_signal": -0.12,
-        "vol_ratio": 0.72,
-        "rsi14": 42.4
+        "macd_signal": -0.126,
+        "vol_ratio": 0.3,
+        "rsi14": 42.6
       }
     },
     {
-      "symbol": "002230",
-      "name": "科大讯飞",
+      "symbol": "688256",
+      "name": "寒武纪",
       "strategy_id": "macd_golden_cross",
       "strategy_name": "MACD水上金叉",
       "action": "SELL",
       "score": 75.0,
-      "price": 34.76,
-      "date": "2026-12-18",
-      "reason": "MACD死叉转弱或跌破MA10(35.54)，触发离场保护",
-      "stop_loss": 33.02,
-      "take_profit": 39.28,
+      "price": 934.4,
+      "date": "2026-12-21",
+      "reason": "MACD死叉转弱或跌破MA10(978.92)，触发离场保护",
+      "stop_loss": 887.68,
+      "take_profit": 1055.87,
       "suggested_pct": 0.22,
       "metrics": {
-        "macd": -0.443,
-        "macd_signal": -0.393,
-        "vol_ratio": 0.98,
-        "rsi14": 40.3
-      }
-    },
-    {
-      "symbol": "688111",
-      "name": "金山办公",
-      "strategy_id": "macd_golden_cross",
-      "strategy_name": "MACD水上金叉",
-      "action": "SELL",
-      "score": 75.0,
-      "price": 208.6,
-      "date": "2026-12-18",
-      "reason": "MACD死叉转弱或跌破MA10(215.11)，触发离场保护",
-      "stop_loss": 198.17,
-      "take_profit": 235.72,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "macd": -4.173,
-        "macd_signal": -2.652,
-        "vol_ratio": 0.66,
-        "rsi14": 37.1
-      }
-    },
-    {
-      "symbol": "300274",
-      "name": "阳光电源",
-      "strategy_id": "macd_golden_cross",
-      "strategy_name": "MACD水上金叉",
-      "action": "SELL",
-      "score": 75.0,
-      "price": 66.21,
-      "date": "2026-12-18",
-      "reason": "MACD死叉转弱或跌破MA10(66.98)，触发离场保护",
-      "stop_loss": 62.9,
-      "take_profit": 74.82,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "macd": -2.397,
-        "macd_signal": -2.248,
-        "vol_ratio": 1.06,
-        "rsi14": 38.4
-      }
-    },
-    {
-      "symbol": "600760",
-      "name": "中航沈飞",
-      "strategy_id": "macd_golden_cross",
-      "strategy_name": "MACD水上金叉",
-      "action": "SELL",
-      "score": 75.0,
-      "price": 42.1,
-      "date": "2026-12-18",
-      "reason": "MACD死叉转弱或跌破MA10(42.79)，触发离场保护",
-      "stop_loss": 39.99,
-      "take_profit": 47.57,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "macd": -1.088,
-        "macd_signal": -0.861,
-        "vol_ratio": 0.83,
-        "rsi14": 37.2
+        "macd": -2.68,
+        "macd_signal": 10.397,
+        "vol_ratio": 0.31,
+        "rsi14": 44.2
       }
     },
     {
@@ -514,17 +500,17 @@
       "strategy_name": "MACD水上金叉",
       "action": "SELL",
       "score": 75.0,
-      "price": 45.6,
-      "date": "2026-12-18",
-      "reason": "MACD死叉转弱或跌破MA10(48.02)，触发离场保护",
-      "stop_loss": 43.32,
-      "take_profit": 51.53,
+      "price": 45.23,
+      "date": "2026-12-21",
+      "reason": "MACD死叉转弱或跌破MA10(47.66)，触发离场保护",
+      "stop_loss": 42.97,
+      "take_profit": 51.11,
       "suggested_pct": 0.22,
       "metrics": {
-        "macd": -0.23,
-        "macd_signal": 0.087,
-        "vol_ratio": 1.22,
-        "rsi14": 33.1
+        "macd": -0.402,
+        "macd_signal": -0.011,
+        "vol_ratio": 0.32,
+        "rsi14": 31.4
       }
     },
     {
@@ -534,137 +520,17 @@
       "strategy_name": "MACD水上金叉",
       "action": "SELL",
       "score": 75.0,
-      "price": 53.69,
-      "date": "2026-12-18",
-      "reason": "MACD死叉转弱或跌破MA10(54.53)，触发离场保护",
-      "stop_loss": 51.01,
-      "take_profit": 60.67,
+      "price": 54.02,
+      "date": "2026-12-21",
+      "reason": "MACD死叉转弱或跌破MA10(54.37)，触发离场保护",
+      "stop_loss": 51.32,
+      "take_profit": 61.04,
       "suggested_pct": 0.22,
       "metrics": {
-        "macd": -0.108,
-        "macd_signal": 0.183,
-        "vol_ratio": 0.87,
-        "rsi14": 43.1
-      }
-    },
-    {
-      "symbol": "603501",
-      "name": "韦尔股份",
-      "strategy_id": "boll_squeeze",
-      "strategy_name": "布林缩口变盘突破",
-      "action": "SELL",
-      "score": 74.0,
-      "price": 80.08,
-      "date": "2026-12-18",
-      "reason": "回落跌破布林中轨(80.48)，变盘动能衰竭离场",
-      "stop_loss": 76.48,
-      "take_profit": 90.49,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "boll_width_pct": 23.45,
-        "boll_upper": 89.92,
-        "vol_ratio": 0.82,
-        "pct_change": -2.85
-      }
-    },
-    {
-      "symbol": "601689",
-      "name": "拓普集团",
-      "strategy_id": "boll_squeeze",
-      "strategy_name": "布林缩口变盘突破",
-      "action": "SELL",
-      "score": 74.0,
-      "price": 49.75,
-      "date": "2026-12-18",
-      "reason": "回落跌破布林中轨(50.11)，变盘动能衰竭离场",
-      "stop_loss": 47.51,
-      "take_profit": 56.22,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "boll_width_pct": 23.51,
-        "boll_upper": 56.0,
-        "vol_ratio": 1.09,
-        "pct_change": -5.38
-      }
-    },
-    {
-      "symbol": "300274",
-      "name": "阳光电源",
-      "strategy_id": "boll_squeeze",
-      "strategy_name": "布林缩口变盘突破",
-      "action": "SELL",
-      "score": 74.0,
-      "price": 66.21,
-      "date": "2026-12-18",
-      "reason": "回落跌破布林中轨(70.10)，变盘动能衰竭离场",
-      "stop_loss": 63.23,
-      "take_profit": 74.82,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "boll_width_pct": 21.77,
-        "boll_upper": 77.74,
-        "vol_ratio": 1.06,
-        "pct_change": -0.72
-      }
-    },
-    {
-      "symbol": "600276",
-      "name": "恒瑞医药",
-      "strategy_id": "dragon_momentum",
-      "strategy_name": "龙头强势二波",
-      "action": "SELL",
-      "score": 74.0,
-      "price": 45.6,
-      "date": "2026-12-18",
-      "reason": "跌破5日强势线(47.29)或放量派发转弱，短线果断止盈/止损",
-      "stop_loss": 43.55,
-      "take_profit": 52.44,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "max_pct_10d": 2.13,
-        "vol_ratio": 1.22,
-        "pct_change": 0.11,
-        "ma5": 47.29
-      }
-    },
-    {
-      "symbol": "000001",
-      "name": "平安银行",
-      "strategy_id": "dragon_momentum",
-      "strategy_name": "龙头强势二波",
-      "action": "SELL",
-      "score": 74.0,
-      "price": 11.7,
-      "date": "2026-12-18",
-      "reason": "跌破5日强势线(11.84)或放量派发转弱，短线果断止盈/止损",
-      "stop_loss": 11.17,
-      "take_profit": 13.45,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "max_pct_10d": 0.74,
-        "vol_ratio": 1.0,
-        "pct_change": -0.68,
-        "ma5": 11.84
-      }
-    },
-    {
-      "symbol": "688111",
-      "name": "金山办公",
-      "strategy_id": "ma_pullback",
-      "strategy_name": "均线动量回踩",
-      "action": "SELL",
-      "score": 72.0,
-      "price": 208.6,
-      "date": "2026-12-18",
-      "reason": "跌破20日趋势线(220.25)或RSI超买(37.1)转弱，执行止盈/止损",
-      "stop_loss": 198.17,
-      "take_profit": 233.63,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "ma10": 215.11,
-        "ma20": 220.25,
-        "rsi14": 37.1,
-        "vol_ratio": 0.66
+        "macd": -0.125,
+        "macd_signal": 0.121,
+        "vol_ratio": 0.36,
+        "rsi14": 46.4
       }
     },
     {
@@ -674,157 +540,37 @@
       "strategy_name": "均线动量回踩",
       "action": "SELL",
       "score": 72.0,
-      "price": 205.3,
-      "date": "2026-12-18",
-      "reason": "跌破20日趋势线(209.90)或RSI超买(36.6)转弱，执行止盈/止损",
-      "stop_loss": 195.03,
-      "take_profit": 229.94,
+      "price": 205.66,
+      "date": "2026-12-21",
+      "reason": "跌破20日趋势线(208.81)或RSI超买(37.1)转弱，执行止盈/止损",
+      "stop_loss": 195.38,
+      "take_profit": 230.34,
       "suggested_pct": 0.22,
       "metrics": {
-        "ma10": 204.64,
-        "ma20": 209.9,
-        "rsi14": 36.6,
-        "vol_ratio": 0.91
+        "ma10": 204.63,
+        "ma20": 208.81,
+        "rsi14": 37.1,
+        "vol_ratio": 0.45
       }
     },
     {
-      "symbol": "300274",
-      "name": "阳光电源",
+      "symbol": "600276",
+      "name": "恒瑞医药",
       "strategy_id": "ma_pullback",
       "strategy_name": "均线动量回踩",
       "action": "SELL",
       "score": 72.0,
-      "price": 66.21,
-      "date": "2026-12-18",
-      "reason": "跌破20日趋势线(70.10)或RSI超买(38.4)转弱，执行止盈/止损",
-      "stop_loss": 62.9,
-      "take_profit": 74.16,
+      "price": 45.23,
+      "date": "2026-12-21",
+      "reason": "跌破20日趋势线(47.89)或RSI超买(31.4)转弱，执行止盈/止损",
+      "stop_loss": 42.97,
+      "take_profit": 50.66,
       "suggested_pct": 0.22,
       "metrics": {
-        "ma10": 66.98,
-        "ma20": 70.1,
-        "rsi14": 38.4,
-        "vol_ratio": 1.06
-      }
-    },
-    {
-      "symbol": "600893",
-      "name": "航发动力",
-      "strategy_id": "ma_pullback",
-      "strategy_name": "均线动量回踩",
-      "action": "SELL",
-      "score": 72.0,
-      "price": 31.89,
-      "date": "2026-12-18",
-      "reason": "跌破20日趋势线(32.90)或RSI超买(37.7)转弱，执行止盈/止损",
-      "stop_loss": 30.3,
-      "take_profit": 35.72,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "ma10": 32.7,
-        "ma20": 32.9,
-        "rsi14": 37.7,
-        "vol_ratio": 1.09
-      }
-    },
-    {
-      "symbol": "000001",
-      "name": "平安银行",
-      "strategy_id": "ma_pullback",
-      "strategy_name": "均线动量回踩",
-      "action": "SELL",
-      "score": 72.0,
-      "price": 11.7,
-      "date": "2026-12-18",
-      "reason": "跌破20日趋势线(12.12)或RSI超买(35.8)转弱，执行止盈/止损",
-      "stop_loss": 11.11,
-      "take_profit": 13.1,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "ma10": 11.98,
-        "ma20": 12.12,
-        "rsi14": 35.8,
-        "vol_ratio": 1.0
-      }
-    },
-    {
-      "symbol": "300059",
-      "name": "东方财富",
-      "strategy_id": "volume_breakout",
-      "strategy_name": "趋势量价突破",
-      "action": "SELL",
-      "score": 70.0,
-      "price": 17.94,
-      "date": "2026-12-18",
-      "reason": "短线跌破10日均线(18.16)或放量滞涨，触发离场信号",
-      "stop_loss": 17.04,
-      "take_profit": 20.09,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "vol_ratio": 0.96,
-        "pct_change": 0.34,
-        "high20_prev": 19.28,
-        "ma10": 18.16
-      }
-    },
-    {
-      "symbol": "600030",
-      "name": "中信证券",
-      "strategy_id": "volume_breakout",
-      "strategy_name": "趋势量价突破",
-      "action": "SELL",
-      "score": 70.0,
-      "price": 25.15,
-      "date": "2026-12-18",
-      "reason": "短线跌破10日均线(25.30)或放量滞涨，触发离场信号",
-      "stop_loss": 23.89,
-      "take_profit": 28.17,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "vol_ratio": 1.02,
-        "pct_change": -0.16,
-        "high20_prev": 26.5,
-        "ma10": 25.3
-      }
-    },
-    {
-      "symbol": "002230",
-      "name": "科大讯飞",
-      "strategy_id": "volume_breakout",
-      "strategy_name": "趋势量价突破",
-      "action": "SELL",
-      "score": 70.0,
-      "price": 34.76,
-      "date": "2026-12-18",
-      "reason": "短线跌破10日均线(35.54)或放量滞涨，触发离场信号",
-      "stop_loss": 33.02,
-      "take_profit": 38.93,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "vol_ratio": 0.98,
-        "pct_change": -1.17,
-        "high20_prev": 37.44,
-        "ma10": 35.54
-      }
-    },
-    {
-      "symbol": "688111",
-      "name": "金山办公",
-      "strategy_id": "volume_breakout",
-      "strategy_name": "趋势量价突破",
-      "action": "SELL",
-      "score": 70.0,
-      "price": 208.6,
-      "date": "2026-12-18",
-      "reason": "短线跌破10日均线(215.11)或放量滞涨，触发离场信号",
-      "stop_loss": 198.17,
-      "take_profit": 233.63,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "vol_ratio": 0.66,
-        "pct_change": -0.81,
-        "high20_prev": 237.0,
-        "ma10": 215.11
+        "ma10": 47.66,
+        "ma20": 47.89,
+        "rsi14": 31.4,
+        "vol_ratio": 0.32
       }
     },
     {
@@ -834,17 +580,17 @@
       "strategy_name": "趋势量价突破",
       "action": "SELL",
       "score": 70.0,
-      "price": 120.15,
-      "date": "2026-12-18",
-      "reason": "短线跌破10日均线(123.41)或放量滞涨，触发离场信号",
-      "stop_loss": 114.14,
-      "take_profit": 134.57,
+      "price": 117.64,
+      "date": "2026-12-21",
+      "reason": "短线跌破10日均线(122.44)或放量滞涨，触发离场信号",
+      "stop_loss": 111.76,
+      "take_profit": 131.76,
       "suggested_pct": 0.22,
       "metrics": {
-        "vol_ratio": 0.77,
-        "pct_change": 0.75,
+        "vol_ratio": 0.43,
+        "pct_change": -2.09,
         "high20_prev": 139.98,
-        "ma10": 123.41
+        "ma10": 122.44
       }
     },
     {
@@ -854,37 +600,17 @@
       "strategy_name": "趋势量价突破",
       "action": "SELL",
       "score": 70.0,
-      "price": 940.0,
-      "date": "2026-12-18",
-      "reason": "短线跌破10日均线(985.98)或放量滞涨，触发离场信号",
-      "stop_loss": 893.0,
-      "take_profit": 1052.8,
+      "price": 934.4,
+      "date": "2026-12-21",
+      "reason": "短线跌破10日均线(978.92)或放量滞涨，触发离场信号",
+      "stop_loss": 887.68,
+      "take_profit": 1046.53,
       "suggested_pct": 0.22,
       "metrics": {
-        "vol_ratio": 0.65,
-        "pct_change": -0.74,
+        "vol_ratio": 0.31,
+        "pct_change": -0.6,
         "high20_prev": 1149.8,
-        "ma10": 985.98
-      }
-    },
-    {
-      "symbol": "300274",
-      "name": "阳光电源",
-      "strategy_id": "volume_breakout",
-      "strategy_name": "趋势量价突破",
-      "action": "SELL",
-      "score": 70.0,
-      "price": 66.21,
-      "date": "2026-12-18",
-      "reason": "短线跌破10日均线(66.98)或放量滞涨，触发离场信号",
-      "stop_loss": 62.9,
-      "take_profit": 74.16,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "vol_ratio": 1.06,
-        "pct_change": -0.72,
-        "high20_prev": 80.54,
-        "ma10": 66.98
+        "ma10": 978.92
       }
     },
     {
@@ -894,37 +620,37 @@
       "strategy_name": "趋势量价突破",
       "action": "SELL",
       "score": 70.0,
-      "price": 45.6,
-      "date": "2026-12-18",
-      "reason": "短线跌破10日均线(48.02)或放量滞涨，触发离场信号",
-      "stop_loss": 43.32,
-      "take_profit": 51.07,
+      "price": 45.23,
+      "date": "2026-12-21",
+      "reason": "短线跌破10日均线(47.66)或放量滞涨，触发离场信号",
+      "stop_loss": 42.97,
+      "take_profit": 50.66,
       "suggested_pct": 0.22,
       "metrics": {
-        "vol_ratio": 1.22,
-        "pct_change": 0.11,
+        "vol_ratio": 0.32,
+        "pct_change": -0.81,
         "high20_prev": 49.69,
-        "ma10": 48.02
+        "ma10": 47.66
       }
     },
     {
-      "symbol": "000001",
-      "name": "平安银行",
+      "symbol": "000858",
+      "name": "五粮液",
       "strategy_id": "volume_breakout",
       "strategy_name": "趋势量价突破",
       "action": "SELL",
       "score": 70.0,
-      "price": 11.7,
-      "date": "2026-12-18",
-      "reason": "短线跌破10日均线(11.98)或放量滞涨，触发离场信号",
-      "stop_loss": 11.11,
-      "take_profit": 13.1,
+      "price": 75.38,
+      "date": "2026-12-21",
+      "reason": "短线跌破10日均线(77.12)或放量滞涨，触发离场信号",
+      "stop_loss": 71.61,
+      "take_profit": 84.43,
       "suggested_pct": 0.22,
       "metrics": {
-        "vol_ratio": 1.0,
-        "pct_change": -0.68,
-        "high20_prev": 12.51,
-        "ma10": 11.98
+        "vol_ratio": 0.38,
+        "pct_change": -1.01,
+        "high20_prev": 79.44,
+        "ma10": 77.12
       }
     },
     {
@@ -934,17 +660,17 @@
       "strategy_name": "米勒维尼VCP突破",
       "action": "SELL",
       "score": 66.0,
-      "price": 120.15,
-      "date": "2026-12-18",
-      "reason": "跌破10日均线(123.41)，VCP突破动能转弱离场",
-      "stop_loss": 112.58,
-      "take_profit": 139.37,
+      "price": 117.64,
+      "date": "2026-12-21",
+      "reason": "跌破10日均线(122.44)，VCP突破动能转弱离场",
+      "stop_loss": 110.43,
+      "take_profit": 136.46,
       "suggested_pct": 0.24,
       "metrics": {
         "early_range_pct": 33.5,
         "tight_range_pct": 15.1,
         "pivot_high": 134.88,
-        "vol_ratio": 0.77
+        "vol_ratio": 0.43
       }
     },
     {
@@ -954,277 +680,77 @@
       "strategy_name": "米勒维尼VCP突破",
       "action": "SELL",
       "score": 66.0,
-      "price": 940.0,
-      "date": "2026-12-18",
-      "reason": "跌破10日均线(985.98)，VCP突破动能转弱离场",
-      "stop_loss": 874.2,
-      "take_profit": 1090.4,
+      "price": 934.4,
+      "date": "2026-12-21",
+      "reason": "跌破10日均线(978.92)，VCP突破动能转弱离场",
+      "stop_loss": 868.99,
+      "take_profit": 1083.9,
       "suggested_pct": 0.24,
       "metrics": {
         "early_range_pct": 39.9,
         "tight_range_pct": 17.8,
         "pivot_high": 1071.88,
-        "vol_ratio": 0.65
+        "vol_ratio": 0.31
       }
     },
     {
-      "symbol": "600276",
-      "name": "恒瑞医药",
-      "strategy_id": "vcp_breakout",
-      "strategy_name": "米勒维尼VCP突破",
-      "action": "SELL",
-      "score": 66.0,
-      "price": 45.6,
-      "date": "2026-12-18",
-      "reason": "跌破10日均线(48.02)，VCP突破动能转弱离场",
-      "stop_loss": 43.77,
-      "take_profit": 52.9,
-      "suggested_pct": 0.24,
-      "metrics": {
-        "early_range_pct": 8.4,
-        "tight_range_pct": 9.9,
-        "pivot_high": 49.69,
-        "vol_ratio": 1.22
-      }
-    },
-    {
-      "symbol": "300308",
-      "name": "中际旭创",
+      "symbol": "002371",
+      "name": "北方华创",
       "strategy_id": "rsi_reversion",
       "strategy_name": "RSI超跌均值回归",
       "action": "SELL",
       "score": 65.0,
-      "price": 452.0,
-      "date": "2026-12-18",
-      "reason": "已反抽至布林中轨(444.42)或RSI6=60.0进入强势区，获利了结",
-      "stop_loss": 431.66,
-      "take_profit": 492.68,
+      "price": 548.39,
+      "date": "2026-12-21",
+      "reason": "已反抽至布林中轨(540.94)或RSI6=51.6进入强势区，获利了结",
+      "stop_loss": 523.71,
+      "take_profit": 597.75,
       "suggested_pct": 0.18,
       "metrics": {
-        "rsi6": 60.0,
-        "rsi14": 47.9,
-        "boll_lower": 365.85,
-        "boll_mid": 444.42
+        "rsi6": 51.6,
+        "rsi14": 50.2,
+        "boll_lower": 492.72,
+        "boll_mid": 540.94
       }
     },
     {
-      "symbol": "000977",
-      "name": "浪潮信息",
-      "strategy_id": "volume_breakout",
-      "strategy_name": "趋势量价突破",
-      "action": "SELL",
-      "score": 65.0,
-      "price": 46.75,
-      "date": "2026-12-18",
-      "reason": "短线跌破10日均线(47.66)或放量滞涨，触发离场信号",
-      "stop_loss": 44.41,
-      "take_profit": 52.36,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "vol_ratio": 0.93,
-        "pct_change": -1.02,
-        "high20_prev": 51.87,
-        "ma10": 47.66
-      }
-    },
-    {
-      "symbol": "300124",
-      "name": "汇川技术",
+      "symbol": "600519",
+      "name": "贵州茅台",
       "strategy_id": "rsi_reversion",
       "strategy_name": "RSI超跌均值回归",
       "action": "SELL",
       "score": 65.0,
-      "price": 56.62,
-      "date": "2026-12-18",
-      "reason": "已反抽至布林中轨(54.90)或RSI6=57.6进入强势区，获利了结",
-      "stop_loss": 54.07,
-      "take_profit": 61.72,
+      "price": 1503.53,
+      "date": "2026-12-21",
+      "reason": "已反抽至布林中轨(1478.90)或RSI6=56.2进入强势区，获利了结",
+      "stop_loss": 1435.87,
+      "take_profit": 1638.85,
       "suggested_pct": 0.18,
       "metrics": {
-        "rsi6": 57.6,
-        "rsi14": 56.5,
-        "boll_lower": 51.62,
-        "boll_mid": 54.9
+        "rsi6": 56.2,
+        "rsi14": 60.3,
+        "boll_lower": 1422.66,
+        "boll_mid": 1478.9
       }
     },
     {
-      "symbol": "002050",
-      "name": "三花智控",
-      "strategy_id": "rsi_reversion",
-      "strategy_name": "RSI超跌均值回归",
-      "action": "SELL",
-      "score": 65.0,
-      "price": 34.16,
-      "date": "2026-12-18",
-      "reason": "已反抽至布林中轨(33.83)或RSI6=49.1进入强势区，获利了结",
-      "stop_loss": 32.62,
-      "take_profit": 37.23,
-      "suggested_pct": 0.18,
-      "metrics": {
-        "rsi6": 49.1,
-        "rsi14": 50.9,
-        "boll_lower": 31.12,
-        "boll_mid": 33.83
-      }
-    },
-    {
-      "symbol": "601127",
-      "name": "赛力斯",
-      "strategy_id": "rsi_reversion",
-      "strategy_name": "RSI超跌均值回归",
-      "action": "SELL",
-      "score": 65.0,
-      "price": 41.98,
-      "date": "2026-12-18",
-      "reason": "已反抽至布林中轨(41.08)或RSI6=49.2进入强势区，获利了结",
-      "stop_loss": 40.09,
-      "take_profit": 45.76,
-      "suggested_pct": 0.18,
-      "metrics": {
-        "rsi6": 49.2,
-        "rsi14": 50.6,
-        "boll_lower": 37.91,
-        "boll_mid": 41.08
-      }
-    },
-    {
-      "symbol": "000625",
-      "name": "长安汽车",
-      "strategy_id": "volume_breakout",
-      "strategy_name": "趋势量价突破",
-      "action": "SELL",
-      "score": 65.0,
-      "price": 6.37,
-      "date": "2026-12-18",
-      "reason": "短线跌破10日均线(6.47)或放量滞涨，触发离场信号",
-      "stop_loss": 6.05,
-      "take_profit": 7.13,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "vol_ratio": 0.57,
-        "pct_change": -0.93,
-        "high20_prev": 6.87,
-        "ma10": 6.47
-      }
-    },
-    {
-      "symbol": "002475",
-      "name": "立讯精密",
-      "strategy_id": "rsi_reversion",
-      "strategy_name": "RSI超跌均值回归",
-      "action": "SELL",
-      "score": 65.0,
-      "price": 49.0,
-      "date": "2026-12-18",
-      "reason": "已反抽至布林中轨(47.69)或RSI6=67.7进入强势区，获利了结",
-      "stop_loss": 46.79,
-      "take_profit": 53.41,
-      "suggested_pct": 0.18,
-      "metrics": {
-        "rsi6": 67.7,
-        "rsi14": 54.6,
-        "boll_lower": 43.92,
-        "boll_mid": 47.69
-      }
-    },
-    {
-      "symbol": "000063",
-      "name": "中兴通讯",
-      "strategy_id": "rsi_reversion",
-      "strategy_name": "RSI超跌均值回归",
-      "action": "SELL",
-      "score": 65.0,
-      "price": 27.67,
-      "date": "2026-12-18",
-      "reason": "已反抽至布林中轨(27.17)或RSI6=62.4进入强势区，获利了结",
-      "stop_loss": 26.42,
-      "take_profit": 30.16,
-      "suggested_pct": 0.18,
-      "metrics": {
-        "rsi6": 62.4,
-        "rsi14": 52.0,
-        "boll_lower": 25.79,
-        "boll_mid": 27.17
-      }
-    },
-    {
-      "symbol": "002241",
-      "name": "歌尔股份",
-      "strategy_id": "rsi_reversion",
-      "strategy_name": "RSI超跌均值回归",
-      "action": "SELL",
-      "score": 65.0,
-      "price": 22.3,
-      "date": "2026-12-18",
-      "reason": "已反抽至布林中轨(22.11)或RSI6=57.3进入强势区，获利了结",
-      "stop_loss": 21.3,
-      "take_profit": 24.31,
-      "suggested_pct": 0.18,
-      "metrics": {
-        "rsi6": 57.3,
-        "rsi14": 50.3,
-        "boll_lower": 20.51,
-        "boll_mid": 22.11
-      }
-    },
-    {
-      "symbol": "600893",
-      "name": "航发动力",
-      "strategy_id": "volume_breakout",
-      "strategy_name": "趋势量价突破",
-      "action": "SELL",
-      "score": 65.0,
-      "price": 31.89,
-      "date": "2026-12-18",
-      "reason": "短线跌破10日均线(32.70)或放量滞涨，触发离场信号",
-      "stop_loss": 30.3,
-      "take_profit": 35.72,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "vol_ratio": 1.09,
-        "pct_change": -1.18,
-        "high20_prev": 35.08,
-        "ma10": 32.7
-      }
-    },
-    {
-      "symbol": "002085",
-      "name": "万丰奥威",
-      "strategy_id": "volume_breakout",
-      "strategy_name": "趋势量价突破",
-      "action": "SELL",
-      "score": 65.0,
-      "price": 8.12,
-      "date": "2026-12-18",
-      "reason": "短线跌破10日均线(8.20)或放量滞涨，触发离场信号",
-      "stop_loss": 7.71,
-      "take_profit": 9.09,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "vol_ratio": 0.85,
-        "pct_change": -1.1,
-        "high20_prev": 8.43,
-        "ma10": 8.2
-      }
-    },
-    {
-      "symbol": "002230",
-      "name": "科大讯飞",
+      "symbol": "688981",
+      "name": "中芯国际",
       "strategy_id": "dragon_momentum",
       "strategy_name": "龙头强势二波",
       "action": "SELL",
       "score": 64.0,
-      "price": 34.76,
-      "date": "2026-12-18",
-      "reason": "跌破5日强势线(35.20)或放量派发转弱，短线果断止盈/止损",
-      "stop_loss": 33.2,
-      "take_profit": 39.97,
+      "price": 117.64,
+      "date": "2026-12-21",
+      "reason": "跌破5日强势线(119.58)或放量派发转弱，短线果断止盈/止损",
+      "stop_loss": 112.35,
+      "take_profit": 135.29,
       "suggested_pct": 0.22,
       "metrics": {
-        "max_pct_10d": 1.5,
-        "vol_ratio": 0.98,
-        "pct_change": -1.17,
-        "ma5": 35.2
+        "max_pct_10d": 1.27,
+        "vol_ratio": 0.43,
+        "pct_change": -2.09,
+        "ma5": 119.58
       }
     },
     {
@@ -1234,137 +760,57 @@
       "strategy_name": "龙头强势二波",
       "action": "SELL",
       "score": 64.0,
-      "price": 940.0,
-      "date": "2026-12-18",
-      "reason": "跌破5日强势线(959.26)或放量派发转弱，短线果断止盈/止损",
-      "stop_loss": 897.7,
-      "take_profit": 1081.0,
+      "price": 934.4,
+      "date": "2026-12-21",
+      "reason": "跌破5日强势线(951.39)或放量派发转弱，短线果断止盈/止损",
+      "stop_loss": 892.35,
+      "take_profit": 1074.56,
       "suggested_pct": 0.22,
       "metrics": {
         "max_pct_10d": 3.03,
-        "vol_ratio": 0.65,
-        "pct_change": -0.74,
-        "ma5": 959.26
+        "vol_ratio": 0.31,
+        "pct_change": -0.6,
+        "ma5": 951.39
       }
     },
     {
-      "symbol": "002050",
-      "name": "三花智控",
+      "symbol": "600276",
+      "name": "恒瑞医药",
       "strategy_id": "dragon_momentum",
       "strategy_name": "龙头强势二波",
       "action": "SELL",
       "score": 64.0,
-      "price": 34.16,
-      "date": "2026-12-18",
-      "reason": "跌破5日强势线(34.73)或放量派发转弱，短线果断止盈/止损",
-      "stop_loss": 32.62,
-      "take_profit": 39.28,
+      "price": 45.23,
+      "date": "2026-12-21",
+      "reason": "跌破5日强势线(46.55)或放量派发转弱，短线果断止盈/止损",
+      "stop_loss": 43.19,
+      "take_profit": 52.01,
       "suggested_pct": 0.22,
       "metrics": {
-        "max_pct_10d": 4.53,
-        "vol_ratio": 1.03,
-        "pct_change": -3.83,
-        "ma5": 34.73
+        "max_pct_10d": 2.13,
+        "vol_ratio": 0.32,
+        "pct_change": -0.81,
+        "ma5": 46.55
       }
     },
     {
-      "symbol": "002594",
-      "name": "比亚迪",
+      "symbol": "000858",
+      "name": "五粮液",
       "strategy_id": "dragon_momentum",
       "strategy_name": "龙头强势二波",
       "action": "SELL",
       "score": 64.0,
-      "price": 74.45,
-      "date": "2026-12-18",
-      "reason": "跌破5日强势线(75.55)或放量派发转弱，短线果断止盈/止损",
-      "stop_loss": 71.1,
-      "take_profit": 85.62,
+      "price": 75.38,
+      "date": "2026-12-21",
+      "reason": "跌破5日强势线(76.40)或放量派发转弱，短线果断止盈/止损",
+      "stop_loss": 71.99,
+      "take_profit": 86.69,
       "suggested_pct": 0.22,
       "metrics": {
-        "max_pct_10d": 5.17,
-        "vol_ratio": 0.47,
-        "pct_change": -0.19,
-        "ma5": 75.55
-      }
-    },
-    {
-      "symbol": "000625",
-      "name": "长安汽车",
-      "strategy_id": "dragon_momentum",
-      "strategy_name": "龙头强势二波",
-      "action": "SELL",
-      "score": 64.0,
-      "price": 6.37,
-      "date": "2026-12-18",
-      "reason": "跌破5日强势线(6.51)或放量派发转弱，短线果断止盈/止损",
-      "stop_loss": 6.08,
-      "take_profit": 7.33,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "max_pct_10d": 2.74,
-        "vol_ratio": 0.57,
-        "pct_change": -0.93,
-        "ma5": 6.51
-      }
-    },
-    {
-      "symbol": "300274",
-      "name": "阳光电源",
-      "strategy_id": "dragon_momentum",
-      "strategy_name": "龙头强势二波",
-      "action": "SELL",
-      "score": 64.0,
-      "price": 66.21,
-      "date": "2026-12-18",
-      "reason": "跌破5日强势线(67.18)或放量派发转弱，短线果断止盈/止损",
-      "stop_loss": 63.23,
-      "take_profit": 76.14,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "max_pct_10d": 2.9,
-        "vol_ratio": 1.06,
-        "pct_change": -0.72,
-        "ma5": 67.18
-      }
-    },
-    {
-      "symbol": "600893",
-      "name": "航发动力",
-      "strategy_id": "dragon_momentum",
-      "strategy_name": "龙头强势二波",
-      "action": "SELL",
-      "score": 64.0,
-      "price": 31.89,
-      "date": "2026-12-18",
-      "reason": "跌破5日强势线(32.38)或放量派发转弱，短线果断止盈/止损",
-      "stop_loss": 30.45,
-      "take_profit": 36.67,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "max_pct_10d": 5.87,
-        "vol_ratio": 1.09,
-        "pct_change": -1.18,
-        "ma5": 32.38
-      }
-    },
-    {
-      "symbol": "002085",
-      "name": "万丰奥威",
-      "strategy_id": "dragon_momentum",
-      "strategy_name": "龙头强势二波",
-      "action": "SELL",
-      "score": 64.0,
-      "price": 8.12,
-      "date": "2026-12-18",
-      "reason": "跌破5日强势线(8.25)或放量派发转弱，短线果断止盈/止损",
-      "stop_loss": 7.75,
-      "take_profit": 9.34,
-      "suggested_pct": 0.22,
-      "metrics": {
-        "max_pct_10d": 3.63,
-        "vol_ratio": 0.85,
-        "pct_change": -1.1,
-        "ma5": 8.25
+        "max_pct_10d": 3.2,
+        "vol_ratio": 0.38,
+        "pct_change": -1.01,
+        "ma5": 76.4
       }
     },
     {
@@ -1374,17 +820,17 @@
       "strategy_name": "均线动量回踩",
       "action": "SELL",
       "score": 62.0,
-      "price": 17.94,
-      "date": "2026-12-18",
-      "reason": "跌破20日趋势线(18.25)或RSI超买(43.3)转弱，执行止盈/止损",
-      "stop_loss": 17.04,
-      "take_profit": 20.09,
+      "price": 17.99,
+      "date": "2026-12-21",
+      "reason": "跌破20日趋势线(18.22)或RSI超买(44.5)转弱，执行止盈/止损",
+      "stop_loss": 17.09,
+      "take_profit": 20.15,
       "suggested_pct": 0.22,
       "metrics": {
-        "ma10": 18.16,
-        "ma20": 18.25,
-        "rsi14": 43.3,
-        "vol_ratio": 0.96
+        "ma10": 18.13,
+        "ma20": 18.22,
+        "rsi14": 44.5,
+        "vol_ratio": 0.41
       }
     },
     {
@@ -1394,41 +840,617 @@
       "strategy_name": "均线动量回踩",
       "action": "SELL",
       "score": 62.0,
-      "price": 195.0,
-      "date": "2026-12-18",
-      "reason": "跌破20日趋势线(199.60)或RSI超买(44.2)转弱，执行止盈/止损",
-      "stop_loss": 185.25,
-      "take_profit": 218.4,
+      "price": 197.12,
+      "date": "2026-12-21",
+      "reason": "跌破20日趋势线(199.38)或RSI超买(47.1)转弱，执行止盈/止损",
+      "stop_loss": 187.26,
+      "take_profit": 220.77,
       "suggested_pct": 0.22,
       "metrics": {
-        "ma10": 198.05,
-        "ma20": 199.6,
-        "rsi14": 44.2,
-        "vol_ratio": 0.82
+        "ma10": 197.86,
+        "ma20": 199.38,
+        "rsi14": 47.1,
+        "vol_ratio": 0.79
       }
     },
     {
-      "symbol": "600030",
-      "name": "中信证券",
+      "symbol": "601688",
+      "name": "华泰证券",
       "strategy_id": "ma_pullback",
       "strategy_name": "均线动量回踩",
       "action": "SELL",
       "score": 62.0,
-      "price": 25.15,
-      "date": "2026-12-18",
-      "reason": "跌破20日趋势线(25.39)或RSI超买(44.9)转弱，执行止盈/止损",
-      "stop_loss": 23.89,
-      "take_profit": 28.17,
+      "price": 16.86,
+      "date": "2026-12-21",
+      "reason": "跌破20日趋势线(17.10)或RSI超买(42.6)转弱，执行止盈/止损",
+      "stop_loss": 16.02,
+      "take_profit": 18.88,
       "suggested_pct": 0.22,
       "metrics": {
-        "ma10": 25.3,
-        "ma20": 25.39,
-        "rsi14": 44.9,
-        "vol_ratio": 1.02
+        "ma10": 16.98,
+        "ma20": 17.1,
+        "rsi14": 42.6,
+        "vol_ratio": 0.3
+      }
+    },
+    {
+      "symbol": "601138",
+      "name": "工业富联",
+      "strategy_id": "ma_pullback",
+      "strategy_name": "均线动量回踩",
+      "action": "SELL",
+      "score": 62.0,
+      "price": 39.22,
+      "date": "2026-12-21",
+      "reason": "跌破20日趋势线(40.12)或RSI超买(46.1)转弱，执行止盈/止损",
+      "stop_loss": 37.26,
+      "take_profit": 43.93,
+      "suggested_pct": 0.22,
+      "metrics": {
+        "ma10": 37.86,
+        "ma20": 40.12,
+        "rsi14": 46.1,
+        "vol_ratio": 0.55
+      }
+    },
+    {
+      "symbol": "688111",
+      "name": "金山办公",
+      "strategy_id": "ma_pullback",
+      "strategy_name": "均线动量回踩",
+      "action": "SELL",
+      "score": 62.0,
+      "price": 215.98,
+      "date": "2026-12-21",
+      "reason": "跌破20日趋势线(219.95)或RSI超买(46.5)转弱，执行止盈/止损",
+      "stop_loss": 205.18,
+      "take_profit": 241.9,
+      "suggested_pct": 0.22,
+      "metrics": {
+        "ma10": 214.36,
+        "ma20": 219.95,
+        "rsi14": 46.5,
+        "vol_ratio": 1.08
+      }
+    },
+    {
+      "symbol": "688981",
+      "name": "中芯国际",
+      "strategy_id": "ma_pullback",
+      "strategy_name": "均线动量回踩",
+      "action": "SELL",
+      "score": 62.0,
+      "price": 117.64,
+      "date": "2026-12-21",
+      "reason": "跌破20日趋势线(125.46)或RSI超买(45.0)转弱，执行止盈/止损",
+      "stop_loss": 111.76,
+      "take_profit": 131.76,
+      "suggested_pct": 0.22,
+      "metrics": {
+        "ma10": 122.44,
+        "ma20": 125.46,
+        "rsi14": 45.0,
+        "vol_ratio": 0.43
+      }
+    },
+    {
+      "symbol": "688256",
+      "name": "寒武纪",
+      "strategy_id": "ma_pullback",
+      "strategy_name": "均线动量回踩",
+      "action": "SELL",
+      "score": 62.0,
+      "price": 934.4,
+      "date": "2026-12-21",
+      "reason": "跌破20日趋势线(1004.15)或RSI超买(44.2)转弱，执行止盈/止损",
+      "stop_loss": 887.68,
+      "take_profit": 1046.53,
+      "suggested_pct": 0.22,
+      "metrics": {
+        "ma10": 978.92,
+        "ma20": 1004.15,
+        "rsi14": 44.2,
+        "vol_ratio": 0.31
+      }
+    },
+    {
+      "symbol": "002371",
+      "name": "北方华创",
+      "strategy_id": "dragon_momentum",
+      "strategy_name": "龙头强势二波",
+      "action": "SELL",
+      "score": 62.0,
+      "price": 548.39,
+      "date": "2026-12-21",
+      "reason": "跌破5日强势线(553.13)或放量派发转弱，短线果断止盈/止损",
+      "stop_loss": 523.71,
+      "take_profit": 630.65,
+      "suggested_pct": 0.22,
+      "metrics": {
+        "max_pct_10d": 7.87,
+        "vol_ratio": 0.37,
+        "pct_change": -1.47,
+        "ma5": 553.13
+      }
+    },
+    {
+      "symbol": "000625",
+      "name": "长安汽车",
+      "strategy_id": "ma_pullback",
+      "strategy_name": "均线动量回踩",
+      "action": "SELL",
+      "score": 62.0,
+      "price": 6.39,
+      "date": "2026-12-21",
+      "reason": "跌破20日趋势线(6.45)或RSI超买(41.2)转弱，执行止盈/止损",
+      "stop_loss": 6.07,
+      "take_profit": 7.16,
+      "suggested_pct": 0.22,
+      "metrics": {
+        "ma10": 6.47,
+        "ma20": 6.45,
+        "rsi14": 41.2,
+        "vol_ratio": 0.16
+      }
+    },
+    {
+      "symbol": "300274",
+      "name": "阳光电源",
+      "strategy_id": "ma_pullback",
+      "strategy_name": "均线动量回踩",
+      "action": "SELL",
+      "score": 62.0,
+      "price": 67.4,
+      "date": "2026-12-21",
+      "reason": "跌破20日趋势线(69.96)或RSI超买(42.0)转弱，执行止盈/止损",
+      "stop_loss": 64.03,
+      "take_profit": 75.49,
+      "suggested_pct": 0.22,
+      "metrics": {
+        "ma10": 67.04,
+        "ma20": 69.96,
+        "rsi14": 42.0,
+        "vol_ratio": 0.51
+      }
+    },
+    {
+      "symbol": "600760",
+      "name": "中航沈飞",
+      "strategy_id": "ma_pullback",
+      "strategy_name": "均线动量回踩",
+      "action": "SELL",
+      "score": 62.0,
+      "price": 42.86,
+      "date": "2026-12-21",
+      "reason": "跌破20日趋势线(43.79)或RSI超买(42.7)转弱，执行止盈/止损",
+      "stop_loss": 40.72,
+      "take_profit": 48.0,
+      "suggested_pct": 0.22,
+      "metrics": {
+        "ma10": 42.58,
+        "ma20": 43.79,
+        "rsi14": 42.7,
+        "vol_ratio": 0.8
+      }
+    },
+    {
+      "symbol": "601318",
+      "name": "中国平安",
+      "strategy_id": "ma_pullback",
+      "strategy_name": "均线动量回踩",
+      "action": "SELL",
+      "score": 62.0,
+      "price": 54.02,
+      "date": "2026-12-21",
+      "reason": "跌破20日趋势线(54.84)或RSI超买(46.4)转弱，执行止盈/止损",
+      "stop_loss": 51.32,
+      "take_profit": 60.5,
+      "suggested_pct": 0.22,
+      "metrics": {
+        "ma10": 54.37,
+        "ma20": 54.84,
+        "rsi14": 46.4,
+        "vol_ratio": 0.36
+      }
+    },
+    {
+      "symbol": "000001",
+      "name": "平安银行",
+      "strategy_id": "ma_pullback",
+      "strategy_name": "均线动量回踩",
+      "action": "SELL",
+      "score": 62.0,
+      "price": 11.85,
+      "date": "2026-12-21",
+      "reason": "跌破20日趋势线(12.09)或RSI超买(44.1)转弱，执行止盈/止损",
+      "stop_loss": 11.26,
+      "take_profit": 13.27,
+      "suggested_pct": 0.22,
+      "metrics": {
+        "ma10": 11.95,
+        "ma20": 12.09,
+        "rsi14": 44.1,
+        "vol_ratio": 0.43
+      }
+    },
+    {
+      "symbol": "300308",
+      "name": "中际旭创",
+      "strategy_id": "rsi_reversion",
+      "strategy_name": "RSI超跌均值回归",
+      "action": "SELL",
+      "score": 60.0,
+      "price": 449.18,
+      "date": "2026-12-21",
+      "reason": "已反抽至布林中轨(446.02)或RSI6=57.5进入强势区，获利了结",
+      "stop_loss": 428.97,
+      "take_profit": 489.61,
+      "suggested_pct": 0.18,
+      "metrics": {
+        "rsi6": 57.5,
+        "rsi14": 47.3,
+        "boll_lower": 368.49,
+        "boll_mid": 446.02
+      }
+    },
+    {
+      "symbol": "002230",
+      "name": "科大讯飞",
+      "strategy_id": "rsi_reversion",
+      "strategy_name": "RSI超跌均值回归",
+      "action": "SELL",
+      "score": 60.0,
+      "price": 36.81,
+      "date": "2026-12-21",
+      "reason": "已反抽至布林中轨(35.73)或RSI6=67.2进入强势区，获利了结",
+      "stop_loss": 35.15,
+      "take_profit": 40.12,
+      "suggested_pct": 0.18,
+      "metrics": {
+        "rsi6": 67.2,
+        "rsi14": 55.0,
+        "boll_lower": 34.16,
+        "boll_mid": 35.73
+      }
+    },
+    {
+      "symbol": "688981",
+      "name": "中芯国际",
+      "strategy_id": "macd_golden_cross",
+      "strategy_name": "MACD水上金叉",
+      "action": "SELL",
+      "score": 60.0,
+      "price": 117.64,
+      "date": "2026-12-21",
+      "reason": "MACD死叉转弱或跌破MA10(122.44)，触发离场保护",
+      "stop_loss": 111.76,
+      "take_profit": 132.93,
+      "suggested_pct": 0.22,
+      "metrics": {
+        "macd": 0.601,
+        "macd_signal": 2.343,
+        "vol_ratio": 0.43,
+        "rsi14": 45.0
+      }
+    },
+    {
+      "symbol": "688981",
+      "name": "中芯国际",
+      "strategy_id": "boll_squeeze",
+      "strategy_name": "布林缩口变盘突破",
+      "action": "SELL",
+      "score": 60.0,
+      "price": 117.64,
+      "date": "2026-12-21",
+      "reason": "回落跌破布林中轨(125.46)，变盘动能衰竭离场",
+      "stop_loss": 112.35,
+      "take_profit": 132.93,
+      "suggested_pct": 0.22,
+      "metrics": {
+        "boll_width_pct": 18.93,
+        "boll_upper": 137.33,
+        "vol_ratio": 0.43,
+        "pct_change": -2.09
+      }
+    },
+    {
+      "symbol": "688041",
+      "name": "海光信息",
+      "strategy_id": "macd_golden_cross",
+      "strategy_name": "MACD水上金叉",
+      "action": "SELL",
+      "score": 60.0,
+      "price": 196.63,
+      "date": "2026-12-21",
+      "reason": "MACD死叉转弱或跌破MA10(200.89)，触发离场保护",
+      "stop_loss": 186.8,
+      "take_profit": 222.19,
+      "suggested_pct": 0.22,
+      "metrics": {
+        "macd": 1.769,
+        "macd_signal": 1.841,
+        "vol_ratio": 0.27,
+        "rsi14": 50.9
+      }
+    },
+    {
+      "symbol": "688041",
+      "name": "海光信息",
+      "strategy_id": "rsi_reversion",
+      "strategy_name": "RSI超跌均值回归",
+      "action": "SELL",
+      "score": 60.0,
+      "price": 196.63,
+      "date": "2026-12-21",
+      "reason": "已反抽至布林中轨(193.47)或RSI6=48.8进入强势区，获利了结",
+      "stop_loss": 187.78,
+      "take_profit": 214.33,
+      "suggested_pct": 0.18,
+      "metrics": {
+        "rsi6": 48.8,
+        "rsi14": 50.9,
+        "boll_lower": 161.41,
+        "boll_mid": 193.47
+      }
+    },
+    {
+      "symbol": "688256",
+      "name": "寒武纪",
+      "strategy_id": "boll_squeeze",
+      "strategy_name": "布林缩口变盘突破",
+      "action": "SELL",
+      "score": 60.0,
+      "price": 934.4,
+      "date": "2026-12-21",
+      "reason": "回落跌破布林中轨(1004.15)，变盘动能衰竭离场",
+      "stop_loss": 892.35,
+      "take_profit": 1055.87,
+      "suggested_pct": 0.22,
+      "metrics": {
+        "boll_width_pct": 25.4,
+        "boll_upper": 1131.66,
+        "vol_ratio": 0.31,
+        "pct_change": -0.6
+      }
+    },
+    {
+      "symbol": "603501",
+      "name": "韦尔股份",
+      "strategy_id": "rsi_reversion",
+      "strategy_name": "RSI超跌均值回归",
+      "action": "SELL",
+      "score": 60.0,
+      "price": 81.75,
+      "date": "2026-12-21",
+      "reason": "已反抽至布林中轨(80.30)或RSI6=61.4进入强势区，获利了结",
+      "stop_loss": 78.07,
+      "take_profit": 89.11,
+      "suggested_pct": 0.18,
+      "metrics": {
+        "rsi6": 61.4,
+        "rsi14": 52.2,
+        "boll_lower": 71.13,
+        "boll_mid": 80.3
+      }
+    },
+    {
+      "symbol": "300124",
+      "name": "汇川技术",
+      "strategy_id": "rsi_reversion",
+      "strategy_name": "RSI超跌均值回归",
+      "action": "SELL",
+      "score": 60.0,
+      "price": 57.58,
+      "date": "2026-12-21",
+      "reason": "已反抽至布林中轨(55.06)或RSI6=65.4进入强势区，获利了结",
+      "stop_loss": 54.99,
+      "take_profit": 62.76,
+      "suggested_pct": 0.18,
+      "metrics": {
+        "rsi6": 65.4,
+        "rsi14": 59.7,
+        "boll_lower": 51.58,
+        "boll_mid": 55.06
+      }
+    },
+    {
+      "symbol": "002050",
+      "name": "三花智控",
+      "strategy_id": "rsi_reversion",
+      "strategy_name": "RSI超跌均值回归",
+      "action": "SELL",
+      "score": 60.0,
+      "price": 35.05,
+      "date": "2026-12-21",
+      "reason": "已反抽至布林中轨(33.89)或RSI6=58.1进入强势区，获利了结",
+      "stop_loss": 33.47,
+      "take_profit": 38.2,
+      "suggested_pct": 0.18,
+      "metrics": {
+        "rsi6": 58.1,
+        "rsi14": 54.3,
+        "boll_lower": 31.12,
+        "boll_mid": 33.89
+      }
+    },
+    {
+      "symbol": "601689",
+      "name": "拓普集团",
+      "strategy_id": "rsi_reversion",
+      "strategy_name": "RSI超跌均值回归",
+      "action": "SELL",
+      "score": 60.0,
+      "price": 51.45,
+      "date": "2026-12-21",
+      "reason": "已反抽至布林中轨(50.03)或RSI6=55.2进入强势区，获利了结",
+      "stop_loss": 49.13,
+      "take_profit": 56.08,
+      "suggested_pct": 0.18,
+      "metrics": {
+        "rsi6": 55.2,
+        "rsi14": 54.0,
+        "boll_lower": 44.25,
+        "boll_mid": 50.03
+      }
+    },
+    {
+      "symbol": "002594",
+      "name": "比亚迪",
+      "strategy_id": "rsi_reversion",
+      "strategy_name": "RSI超跌均值回归",
+      "action": "SELL",
+      "score": 60.0,
+      "price": 75.32,
+      "date": "2026-12-21",
+      "reason": "已反抽至布林中轨(74.49)或RSI6=54.7进入强势区，获利了结",
+      "stop_loss": 71.93,
+      "take_profit": 82.1,
+      "suggested_pct": 0.18,
+      "metrics": {
+        "rsi6": 54.7,
+        "rsi14": 46.8,
+        "boll_lower": 71.28,
+        "boll_mid": 74.49
+      }
+    },
+    {
+      "symbol": "601127",
+      "name": "赛力斯",
+      "strategy_id": "rsi_reversion",
+      "strategy_name": "RSI超跌均值回归",
+      "action": "SELL",
+      "score": 60.0,
+      "price": 42.17,
+      "date": "2026-12-21",
+      "reason": "已反抽至布林中轨(41.17)或RSI6=50.8进入强势区，获利了结",
+      "stop_loss": 40.27,
+      "take_profit": 45.97,
+      "suggested_pct": 0.18,
+      "metrics": {
+        "rsi6": 50.8,
+        "rsi14": 51.3,
+        "boll_lower": 37.97,
+        "boll_mid": 41.17
+      }
+    },
+    {
+      "symbol": "002475",
+      "name": "立讯精密",
+      "strategy_id": "rsi_reversion",
+      "strategy_name": "RSI超跌均值回归",
+      "action": "SELL",
+      "score": 60.0,
+      "price": 49.67,
+      "date": "2026-12-21",
+      "reason": "已反抽至布林中轨(47.86)或RSI6=71.9进入强势区，获利了结",
+      "stop_loss": 47.43,
+      "take_profit": 54.14,
+      "suggested_pct": 0.18,
+      "metrics": {
+        "rsi6": 71.9,
+        "rsi14": 56.9,
+        "boll_lower": 44.05,
+        "boll_mid": 47.86
+      }
+    },
+    {
+      "symbol": "000063",
+      "name": "中兴通讯",
+      "strategy_id": "rsi_reversion",
+      "strategy_name": "RSI超跌均值回归",
+      "action": "SELL",
+      "score": 60.0,
+      "price": 28.26,
+      "date": "2026-12-21",
+      "reason": "已反抽至布林中轨(27.25)或RSI6=74.3进入强势区，获利了结",
+      "stop_loss": 26.99,
+      "take_profit": 30.8,
+      "suggested_pct": 0.18,
+      "metrics": {
+        "rsi6": 74.3,
+        "rsi14": 57.4,
+        "boll_lower": 25.81,
+        "boll_mid": 27.25
+      }
+    },
+    {
+      "symbol": "002241",
+      "name": "歌尔股份",
+      "strategy_id": "rsi_reversion",
+      "strategy_name": "RSI超跌均值回归",
+      "action": "SELL",
+      "score": 60.0,
+      "price": 23.17,
+      "date": "2026-12-21",
+      "reason": "已反抽至布林中轨(22.18)或RSI6=71.7进入强势区，获利了结",
+      "stop_loss": 22.13,
+      "take_profit": 25.26,
+      "suggested_pct": 0.18,
+      "metrics": {
+        "rsi6": 71.7,
+        "rsi14": 56.6,
+        "boll_lower": 20.53,
+        "boll_mid": 22.18
+      }
+    },
+    {
+      "symbol": "002085",
+      "name": "万丰奥威",
+      "strategy_id": "rsi_reversion",
+      "strategy_name": "RSI超跌均值回归",
+      "action": "SELL",
+      "score": 60.0,
+      "price": 8.36,
+      "date": "2026-12-21",
+      "reason": "已反抽至布林中轨(8.15)或RSI6=60.4进入强势区，获利了结",
+      "stop_loss": 7.98,
+      "take_profit": 9.11,
+      "suggested_pct": 0.18,
+      "metrics": {
+        "rsi6": 60.4,
+        "rsi14": 51.2,
+        "boll_lower": 7.79,
+        "boll_mid": 8.15
+      }
+    },
+    {
+      "symbol": "603259",
+      "name": "药明康德",
+      "strategy_id": "rsi_reversion",
+      "strategy_name": "RSI超跌均值回归",
+      "action": "SELL",
+      "score": 60.0,
+      "price": 154.81,
+      "date": "2026-12-21",
+      "reason": "已反抽至布林中轨(150.20)或RSI6=69.4进入强势区，获利了结",
+      "stop_loss": 147.84,
+      "take_profit": 168.74,
+      "suggested_pct": 0.18,
+      "metrics": {
+        "rsi6": 69.4,
+        "rsi14": 58.2,
+        "boll_lower": 143.07,
+        "boll_mid": 150.2
       }
     }
   ],
   "daily_reviews": [
+    {
+      "date": "2026-12-21",
+      "generated_at": "2026-12-21 02:31:44",
+      "headline": "2026-12-21 | 发酵主升期 · 积极进攻(66.9分) | 总资产 ¥301,736.31 (+0.58%)",
+      "summary_metrics": {
+        "total_equity": 301736.31,
+        "total_return_pct": 0.58,
+        "temperature": 66.9,
+        "phase_name": "发酵主升期 · 积极进攻",
+        "today_buys": 2,
+        "today_sells": 2,
+        "today_realized_pnl": 1633.78,
+        "fused_count": 4
+      },
+      "markdown": "### 📋 《A股短线量化每日盘后复盘战报》 · 2026-12-21\n\n#### 一、全市场情绪周期与主线定调\n- **情绪温度**：`66.9 分` · **发酵主升期 · 积极进攻**\n- **盘面广度**：涨停 `53` 家 / 跌停 `9` 家 | 封板率 `72.6%` | 最高连板 `4板` | 昨涨停溢价 `+1.86%`\n- **今日主线板块 Top 5**：人工智能(+4.72%) / 低空经济(+2.96%) / 消费电子(+2.63%) / 国防军工(+2.58%) / 机器人(+2.57%)\n- **周期仓位指令**：建议仓位上限 `90%`（≤5只）— 连板高度打开、昨涨停正溢价！积极参与【龙头强势二波 / 趋势量价突破 / 多策略共振】主线核心。\n\n#### 二、30万模拟盘账户战绩与持仓体检\n- **总资产**：`¥301,736.31` | **累计总收益**：`+0.58%`（`¥+1,736.31`）\n- **资金分布**：可用现金 `¥159,767.31` | 持仓市值 `¥141,969.00`（仓位 `47.1%`）\n- **科大讯飞(002230)**：持仓 1900股（持有0天），浮盈 `-0.06%`（¥-44.65），状态 `正常风控`，动态止损线 `¥35.17`\n- **拓普集团(601689)**：持仓 1400股（持有0天），浮盈 `+0.20%`（¥+147.14），状态 `正常风控`，动态止损线 `¥49.03`\n\n#### 三、今日交割单逐笔归因复盘\n- 今日平仓汇总盈亏：`¥+1,633.78`（共 2 笔卖出 / 2 笔买入）\n- 📤 策略信号离场：**恒瑞医药(600276)** 1500股 @¥45.23，实现盈亏 `¥-568.07`（[米勒维尼VCP突破] 跌破10日均线(47.66)，VCP突破动能转弱离场）\n- ✂️ 果断截断亏损：**金山办公(688111)** 300股 @¥215.98，实现盈亏 `¥+2,201.85`（[均线动量回踩] 跌破20日趋势线(219.95)或RSI超买(46.5)转弱，执行止盈/止损）\n- 📥 新开仓：**拓普集团(601689)** 1400股 @¥51.34（[盘中放量急拉突击] 涨幅+3.20%，量比2.46，贴近分时高点）\n- 📥 新开仓：**科大讯飞(002230)** 1900股 @¥36.83（[盘中放量急拉突击] 涨幅+5.96%，量比22.97，贴近分时高点）\n\n#### 四、策略自适应进化与熔断监控\n- 🔥 **强势加权策略**：RSI超跌均值回归\n- ⚠️ **降权观察策略**：趋势量价突破, 布林缩口变盘突破\n- 🧊 **连亏熔断休眠**：米勒维尼VCP突破, 龙头强势二波, 均线动量回踩, MACD水上金叉\n\n#### 五、明日实战盯盘备选池\n- **浪潮信息(000977)** [⚡RPS强(91)] | 综合分 `100.0` | RPS20 `91.4` | 现价 `¥47.54` / 参考止损 `¥45.16`\n- **中兴通讯(000063)** [⚡RPS强(80)] | 综合分 `100.0` | RPS20 `80.0` | 现价 `¥28.26` / 参考止损 `¥26.84`\n- **汇川技术(300124)** [⚡RPS强(77)] | 综合分 `100.0` | RPS20 `77.1` | 现价 `¥57.58` / 参考止损 `¥54.24`"
+    },
     {
       "date": "2026-12-18",
       "generated_at": "2026-12-18 08:05:42",
@@ -1479,12 +1501,12 @@
       "weight": 0.0,
       "status": "🧊 熔断休眠",
       "is_fused": true,
-      "recent_return_pct": -13.13,
-      "win_rate_pct": 27.8,
-      "profit_factor": 0.19,
-      "closed_trades": 18,
+      "recent_return_pct": -12.45,
+      "win_rate_pct": 29.4,
+      "profit_factor": 0.2,
+      "closed_trades": 17,
       "consec_losses": 5,
-      "note": "触发连亏熔断（连续亏损5笔且近65日收益-13.13%），自动暂停开仓"
+      "note": "触发连亏熔断（连续亏损5笔且近65日收益-12.45%），自动暂停开仓"
     },
     "ma_pullback": {
       "strategy_id": "ma_pullback",
@@ -1492,12 +1514,12 @@
       "weight": 0.0,
       "status": "🧊 熔断休眠",
       "is_fused": true,
-      "recent_return_pct": -23.35,
+      "recent_return_pct": -22.51,
       "win_rate_pct": 25.0,
       "profit_factor": 0.1,
       "closed_trades": 48,
       "consec_losses": 8,
-      "note": "触发连亏熔断（连续亏损8笔且近65日收益-23.35%），自动暂停开仓"
+      "note": "触发连亏熔断（连续亏损8笔且近65日收益-22.51%），自动暂停开仓"
     },
     "macd_golden_cross": {
       "strategy_id": "macd_golden_cross",
@@ -1528,60 +1550,60 @@
     "rsi_reversion": {
       "strategy_id": "rsi_reversion",
       "strategy_name": "RSI超跌均值回归",
-      "weight": 1.41,
+      "weight": 1.45,
       "status": "🔥 强势加权",
       "is_fused": false,
-      "recent_return_pct": 8.35,
+      "recent_return_pct": 10.07,
       "win_rate_pct": 60.0,
-      "profit_factor": 1.39,
+      "profit_factor": 1.4,
       "closed_trades": 45,
-      "consec_losses": 1,
-      "note": "当前市场风格高度契合（近65日+8.35%，胜率60.0%），自动加权优先出击"
+      "consec_losses": 2,
+      "note": "当前市场风格高度契合（近65日+10.07%，胜率60.0%），自动加权优先出击"
     }
   },
   "sentiment": {
-    "trade_date": "2026-12-18",
+    "trade_date": "2026-12-21",
     "source": "akshare_full_market",
-    "temperature": 61.6,
+    "temperature": 66.9,
     "phase_id": "main_wave",
     "phase_name": "发酵主升期 · 积极进攻",
-    "limit_up_count": 50,
-    "limit_down_count": 12,
-    "broken_count": 17,
-    "seal_rate_pct": 74.6,
-    "max_board": 3,
-    "prev_zt_premium_pct": 1.71,
+    "limit_up_count": 53,
+    "limit_down_count": 9,
+    "broken_count": 20,
+    "seal_rate_pct": 72.6,
+    "max_board": 4,
+    "prev_zt_premium_pct": 1.86,
     "hot_sectors": [
       {
-        "name": "白酒消费",
-        "pct_change": 1.12,
-        "leader": "贵州茅台"
+        "name": "人工智能",
+        "pct_change": 4.72,
+        "leader": "科大讯飞"
       },
       {
-        "name": "创新药",
-        "pct_change": 0.98,
-        "leader": "药明康德"
+        "name": "低空经济",
+        "pct_change": 2.96,
+        "leader": "万丰奥威"
       },
       {
-        "name": "通信设备",
-        "pct_change": 0.58,
-        "leader": "中兴通讯"
+        "name": "消费电子",
+        "pct_change": 2.63,
+        "leader": "立讯精密"
       },
       {
-        "name": "互联网金融",
-        "pct_change": 0.48,
-        "leader": "东方财富"
+        "name": "国防军工",
+        "pct_change": 2.58,
+        "leader": "航发动力"
       },
       {
-        "name": "保险",
-        "pct_change": 0.43,
-        "leader": "中国平安"
+        "name": "机器人",
+        "pct_change": 2.57,
+        "leader": "汇川技术"
       }
     ],
     "hot_sector_names": [
-      "白酒消费",
-      "创新药",
-      "通信设备"
+      "人工智能",
+      "低空经济",
+      "消费电子"
     ],
     "suggested_max_positions": 5,
     "suggested_position_cap_pct": 90,
@@ -1589,148 +1611,172 @@
   },
   "resonance_opportunities": [
     {
-      "symbol": "688041",
-      "name": "海光信息",
-      "sector": "半导体",
-      "price": 197.0,
-      "date": "2026-12-18",
+      "symbol": "000977",
+      "name": "浪潮信息",
+      "sector": "AI算力",
+      "price": 47.54,
+      "date": "2026-12-21",
       "resonance_count": 1,
       "is_resonance": false,
       "in_hot_sector": false,
-      "rps20": 100.0,
-      "rps50": 25.7,
-      "ret20_pct": 19.94,
-      "tags": "⚡RPS强(100)",
+      "rps20": 91.4,
+      "rps50": 11.4,
+      "ret20_pct": 7.65,
+      "tags": "⚡RPS强(91)",
       "composite_score": 100.0,
       "strategies": [
         "均线动量回踩"
       ],
       "primary_strategy_id": "ma_pullback",
       "primary_strategy_name": "均线动量回踩",
-      "reason": "[均线动量回踩]上升趋势回踩MA10(200.53)企稳转阳，RSI14=51.2，量比0.86",
-      "stop_loss": 187.15,
-      "take_profit": 220.64,
+      "reason": "[均线动量回踩]上升趋势回踩MA10(47.63)企稳转阳，RSI14=44.1，量比0.55",
+      "stop_loss": 45.16,
+      "take_profit": 53.24,
+      "sell_warnings": 0
+    },
+    {
+      "symbol": "000063",
+      "name": "中兴通讯",
+      "sector": "通信设备",
+      "price": 28.26,
+      "date": "2026-12-21",
+      "resonance_count": 1,
+      "is_resonance": false,
+      "in_hot_sector": false,
+      "rps20": 80.0,
+      "rps50": 60.0,
+      "ret20_pct": 6.08,
+      "tags": "⚡RPS强(80)",
+      "composite_score": 100.0,
+      "strategies": [
+        "均线动量回踩"
+      ],
+      "primary_strategy_id": "ma_pullback",
+      "primary_strategy_name": "均线动量回踩",
+      "reason": "[均线动量回踩]上升趋势回踩MA10(27.44)企稳转阳，RSI14=57.4，量比0.72",
+      "stop_loss": 26.84,
+      "take_profit": 31.65,
+      "sell_warnings": 1
+    },
+    {
+      "symbol": "300124",
+      "name": "汇川技术",
+      "sector": "机器人",
+      "price": 57.58,
+      "date": "2026-12-21",
+      "resonance_count": 1,
+      "is_resonance": false,
+      "in_hot_sector": false,
+      "rps20": 77.1,
+      "rps50": 94.3,
+      "ret20_pct": 5.9,
+      "tags": "⚡RPS强(77)",
+      "composite_score": 100.0,
+      "strategies": [
+        "均线动量回踩"
+      ],
+      "primary_strategy_id": "ma_pullback",
+      "primary_strategy_name": "均线动量回踩",
+      "reason": "[均线动量回踩]上升趋势回踩MA10(56.13)企稳转阳，RSI14=59.7，量比0.27",
+      "stop_loss": 54.24,
+      "take_profit": 64.49,
       "sell_warnings": 1
     },
     {
       "symbol": "603259",
       "name": "药明康德",
       "sector": "创新药",
-      "price": 153.5,
-      "date": "2026-12-18",
-      "resonance_count": 1,
-      "is_resonance": false,
-      "in_hot_sector": true,
-      "rps20": 91.4,
-      "rps50": 57.1,
-      "ret20_pct": 9.02,
-      "tags": "🚀主线:创新药 ⚡RPS强(91)",
-      "composite_score": 100.0,
-      "strategies": [
-        "均线动量回踩"
-      ],
-      "primary_strategy_id": "ma_pullback",
-      "primary_strategy_name": "均线动量回踩",
-      "reason": "[均线动量回踩]上升趋势回踩MA10(150.21)企稳转阳，RSI14=56.5，量比0.84",
-      "stop_loss": 145.82,
-      "take_profit": 171.92,
-      "sell_warnings": 1
-    },
-    {
-      "symbol": "000063",
-      "name": "中兴通讯",
-      "sector": "通信设备",
-      "price": 27.67,
-      "date": "2026-12-18",
-      "resonance_count": 1,
-      "is_resonance": false,
-      "in_hot_sector": true,
-      "rps20": 68.6,
-      "rps50": 45.7,
-      "ret20_pct": 5.21,
-      "tags": "🚀主线:通信设备",
-      "composite_score": 100.0,
-      "strategies": [
-        "均线动量回踩"
-      ],
-      "primary_strategy_id": "ma_pullback",
-      "primary_strategy_name": "均线动量回踩",
-      "reason": "[均线动量回踩]上升趋势回踩MA10(27.30)企稳转阳，RSI14=52.0，量比1.90",
-      "stop_loss": 26.29,
-      "take_profit": 30.99,
-      "sell_warnings": 1
-    },
-    {
-      "symbol": "600519",
-      "name": "贵州茅台",
-      "sector": "白酒消费",
-      "price": 1516.44,
-      "date": "2026-12-18",
-      "resonance_count": 1,
-      "is_resonance": false,
-      "in_hot_sector": true,
-      "rps20": 62.9,
-      "rps50": 100.0,
-      "ret20_pct": 3.86,
-      "tags": "🚀主线:白酒消费",
-      "composite_score": 100.0,
-      "strategies": [
-        "均线动量回踩"
-      ],
-      "primary_strategy_id": "ma_pullback",
-      "primary_strategy_name": "均线动量回踩",
-      "reason": "[均线动量回踩]上升趋势回踩MA10(1500.23)企稳转阳，RSI14=64.3，量比1.01",
-      "stop_loss": 1440.62,
-      "take_profit": 1698.41,
-      "sell_warnings": 1
-    },
-    {
-      "symbol": "600276",
-      "name": "恒瑞医药",
-      "sector": "创新药",
-      "price": 45.6,
-      "date": "2026-12-18",
-      "resonance_count": 1,
-      "is_resonance": false,
-      "in_hot_sector": true,
-      "rps20": 34.3,
-      "rps50": 62.9,
-      "ret20_pct": -2.98,
-      "tags": "🚀主线:创新药",
-      "composite_score": 100.0,
-      "strategies": [
-        "RSI超跌均值回归"
-      ],
-      "primary_strategy_id": "rsi_reversion",
-      "primary_strategy_name": "RSI超跌均值回归",
-      "reason": "[RSI超跌均值回归]RSI超卖(RSI6=16.2/RSI14=33.1)且触及布林下轨(46.05)止跌",
-      "stop_loss": 43.55,
-      "take_profit": 49.7,
-      "sell_warnings": 6
-    },
-    {
-      "symbol": "688111",
-      "name": "金山办公",
-      "sector": "人工智能",
-      "price": 208.6,
-      "date": "2026-12-18",
+      "price": 154.81,
+      "date": "2026-12-21",
       "resonance_count": 1,
       "is_resonance": false,
       "in_hot_sector": false,
-      "rps20": 14.3,
-      "rps50": 34.3,
-      "ret20_pct": -5.87,
+      "rps20": 74.3,
+      "rps50": 48.6,
+      "ret20_pct": 5.64,
       "tags": "⭐单策略买点",
       "composite_score": 100.0,
       "strategies": [
-        "RSI超跌均值回归"
+        "均线动量回踩"
       ],
-      "primary_strategy_id": "rsi_reversion",
-      "primary_strategy_name": "RSI超跌均值回归",
-      "reason": "[RSI超跌均值回归]RSI超卖(RSI6=25.6/RSI14=37.1)且触及布林下轨(203.93)止跌",
-      "stop_loss": 199.21,
-      "take_profit": 227.37,
-      "sell_warnings": 5
+      "primary_strategy_id": "ma_pullback",
+      "primary_strategy_name": "均线动量回踩",
+      "reason": "[均线动量回踩]上升趋势回踩MA10(150.44)企稳转阳，RSI14=58.2，量比0.50",
+      "stop_loss": 147.07,
+      "take_profit": 173.39,
+      "sell_warnings": 1
+    },
+    {
+      "symbol": "002085",
+      "name": "万丰奥威",
+      "sector": "低空经济",
+      "price": 8.36,
+      "date": "2026-12-21",
+      "resonance_count": 1,
+      "is_resonance": false,
+      "in_hot_sector": true,
+      "rps20": 71.4,
+      "rps50": 28.6,
+      "ret20_pct": 5.56,
+      "tags": "🚀主线:低空经济",
+      "composite_score": 100.0,
+      "strategies": [
+        "均线动量回踩"
+      ],
+      "primary_strategy_id": "ma_pullback",
+      "primary_strategy_name": "均线动量回踩",
+      "reason": "[均线动量回踩]上升趋势回踩MA10(8.24)企稳转阳，RSI14=51.2，量比0.71",
+      "stop_loss": 7.94,
+      "take_profit": 9.36,
+      "sell_warnings": 1
+    },
+    {
+      "symbol": "601127",
+      "name": "赛力斯",
+      "sector": "智能汽车",
+      "price": 42.17,
+      "date": "2026-12-21",
+      "resonance_count": 1,
+      "is_resonance": false,
+      "in_hot_sector": false,
+      "rps20": 68.6,
+      "rps50": 17.1,
+      "ret20_pct": 4.25,
+      "tags": "⭐单策略买点",
+      "composite_score": 100.0,
+      "strategies": [
+        "均线动量回踩"
+      ],
+      "primary_strategy_id": "ma_pullback",
+      "primary_strategy_name": "均线动量回踩",
+      "reason": "[均线动量回踩]上升趋势回踩MA10(42.03)企稳转阳，RSI14=51.3，量比0.33",
+      "stop_loss": 40.06,
+      "take_profit": 47.23,
+      "sell_warnings": 1
+    },
+    {
+      "symbol": "002050",
+      "name": "三花智控",
+      "sector": "机器人",
+      "price": 35.05,
+      "date": "2026-12-21",
+      "resonance_count": 1,
+      "is_resonance": false,
+      "in_hot_sector": false,
+      "rps20": 60.0,
+      "rps50": 82.9,
+      "ret20_pct": 3.45,
+      "tags": "⭐单策略买点",
+      "composite_score": 100.0,
+      "strategies": [
+        "均线动量回踩"
+      ],
+      "primary_strategy_id": "ma_pullback",
+      "primary_strategy_name": "均线动量回踩",
+      "reason": "[均线动量回踩]上升趋势回踩MA10(34.22)企稳转阳，RSI14=54.3，量比0.32",
+      "stop_loss": 33.3,
+      "take_profit": 39.26,
+      "sell_warnings": 1
     }
   ]
 }
