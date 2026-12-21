@@ -1,0 +1,52 @@
+name: Cloud Intraday Fast Sentinel (Zero-Dep)
+
+on:
+  # 专供 cron-job.org 盘中每 5 分钟准点触发的超轻量哨兵（零 pip install，全程约 10 秒）
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "是否忽略交易时段强制执行测试（默认 false）"
+        required: false
+        default: "false"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-a-share-paper-trading
+  cancel-in-progress: false
+
+jobs:
+  fast-sentinel:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run zero-dependency cloud sentinel (no pip install needed)
+        env:
+          WECHAT_WORK_WEBHOOK: ${{ secrets.WECHAT_WORK_WEBHOOK }}
+          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
+          DINGTALK_WEBHOOK: ${{ secrets.DINGTALK_WEBHOOK }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ "${{ github.event.inputs.force }}" = "true" ]; then
+            python3 scripts/cloud_sentinel.py --force --notify
+          else
+            python3 scripts/cloud_sentinel.py --notify
+          fi
+
+      - name: Commit and push only if traded or risk line updated
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/paper_state.json
+          if git diff --cached --quiet; then
+            echo "No trade or risk state change."
+          else
+            git commit -m "chore(sentinel): intraday fast trigger $(date -u +'%Y-%m-%d %H:%M UTC')"
+            git pull --rebase -X ours origin main || true
+            git push origin main
+          fi
