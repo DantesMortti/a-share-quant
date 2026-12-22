@@ -247,10 +247,10 @@ def run_daily_auto_session(
     # 扫描信号（自动过滤已触发连亏熔断休眠的策略新开仓信号）
     all_signals = scan_signals(strategy_id=strategy_id, symbols=cand_symbols)
 
-    # 每只股票取最高加权分 BUY 信号（多策略共振自动加分，熔断策略跳过新开仓）和是否触发 SELL 信号
+    # 每只股票取最高加权分 BUY 信号；SELL 信号按 (symbol, strategy_id) 精确隔离，严禁跨策略错杀！
     best_buy_map: Dict[str, Any] = {}
     best_buy_weighted_score: Dict[str, float] = {}
-    sell_signal_map: Dict[str, Any] = {}
+    sell_by_strat: Dict[tuple, Any] = {}
     for sig in all_signals:
         w_info = strategy_weights.get(sig.strategy_id, {"weight": 1.0, "is_fused": False})
         if sig.action == "BUY":
@@ -261,17 +261,24 @@ def run_daily_auto_session(
                 best_buy_map[sig.symbol] = sig
                 best_buy_weighted_score[sig.symbol] = w_score
         elif sig.action == "SELL":
-            if sig.symbol not in sell_signal_map or sig.score > sell_signal_map[sig.symbol].score:
-                sell_signal_map[sig.symbol] = sig
+            sell_by_strat[(sig.symbol, sig.strategy_id)] = sig
+
+    # 当日卖出冷却名单：当天已卖出的标的当天严禁再次买回，防止左右手互搏白交手续费
+    sold_today: set = {
+        t["symbol"]
+        for t in state.get("trades", [])
+        if t.get("trade_date") == cur_date and t.get("side") == "SELL"
+    }
 
     cash = float(acc["cash"])
     now_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     actions_log: List[str] = []
 
-    # 1. 处理现有持仓卖出（大师级四维出场：ATR动态止损 + 移动追踪止盈 + 3日时间止损 + 策略SELL）
+    # 1. 处理现有持仓卖出（严格遵循“谁买谁负责卖”原则 + 大师级四维动态出场）
     remaining_positions: List[Dict[str, Any]] = []
     for pos in state["positions"]:
         sym = pos["symbol"]
+        pos_strat = pos.get("strategy_id", "")
         df_pos, _ = market_data.get_daily_bars(sym, days=30)
         last_row = df_pos.iloc[-1]
         prev_row = df_pos.iloc[-2] if len(df_pos) >= 2 else last_row
@@ -287,14 +294,21 @@ def run_daily_auto_session(
         if avail > 0 and not is_limit_down(last_price, prev_close, sym):
             sell_reason, risk_updates = evaluate_master_exit(pos, close=last_price, ma5=ma5)
             pos.update(risk_updates)
-            if not sell_reason and sym in sell_signal_map:
-                sell_reason = f"[{sell_signal_map[sym].strategy_name}] {sell_signal_map[sym].reason}"
+            if not sell_reason:
+                # 仅认原买入策略自身的 SELL 信号（盘中急拉突击单仅认趋势突破/龙头二波的离场信号，绝不被逆势RSI策略错杀）
+                if pos_strat in ("intraday_surge", "cloud_sentinel_surge"):
+                    owner_sig = sell_by_strat.get((sym, "dragon_momentum")) or sell_by_strat.get((sym, "volume_breakout"))
+                else:
+                    owner_sig = sell_by_strat.get((sym, pos_strat))
+                if owner_sig:
+                    sell_reason = f"[{owner_sig.strategy_name}] {owner_sig.reason}"
         else:
             # 即便今日 T+1 冻结，仍更新最高价与风控阶段状态
             _, risk_updates = evaluate_master_exit(pos, close=last_price, ma5=ma5)
             pos.update(risk_updates)
 
         if sell_reason and avail > 0:
+            sold_today.add(sym)
             amount = round(avail * last_price, 2)
             fee = calc_trade_fee("SELL", amount)
             proceeds = round(amount - fee, 2)
@@ -352,7 +366,7 @@ def run_daily_auto_session(
         return (-res_cnt, -comp_score)
 
     buy_candidates = sorted(
-        [s for sym, s in best_buy_map.items() if sym not in held_symbols],
+        [s for sym, s in best_buy_map.items() if sym not in held_symbols and sym not in sold_today],
         key=_rank_key,
     )
 
