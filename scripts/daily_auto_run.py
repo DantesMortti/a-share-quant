@@ -46,19 +46,37 @@ def main() -> None:
     if args.sim_only:
         market_data.set_mode(prefer_live=False)
 
+    bj_now = datetime.now(timezone(timedelta(hours=8)))
+    bj_hm = bj_now.hour * 100 + bj_now.minute
+    bj_time_str = bj_now.strftime("%H:%M")
+
+    # 智能时间防呆纠偏：15:00 闭市后强制进入 close 仅结算模式，严禁闭市后下单
+    detected_mode = _detect_session_mode()
+    if args.session == "auto":
+        mode = detected_mode
+    elif bj_hm >= 1500:
+        mode = "close"
+    elif 1300 <= bj_hm < 1500 and args.session == "morning":
+        mode = "tail"
+    else:
+        mode = args.session
+
+    is_settle_only = (not args.sim_only) and (mode == "close" or bj_hm >= 1500)
+
     try:
         state = run_daily_auto_session(
             strategy_id=args.strategy,
             use_full_market=not args.no_full_market,
             advance_if_same_day=args.advance_day,
             strict_live=not args.sim_only,
+            settle_only=is_settle_only,
         )
     except RuntimeError as exc:
         print(str(exc))
         return
     acc = state["account"]
     latest_log = state["run_logs"][0]
-    print(f"=== A股短线模拟盘运行完成 ({acc['last_run_date']}) ===")
+    print(f"=== A股短线模拟盘运行完成 ({acc['last_run_date']} | mode={mode} | settle_only={is_settle_only}) ===")
     print(f"数据源: {acc['data_mode']} | 扫描标的数: {acc.get('scanned_count', 0)}")
     print(
         f"总资产: ¥{acc['total_equity']:,.2f} | 可用资金: ¥{acc['cash']:,.2f} | "
@@ -74,21 +92,6 @@ def main() -> None:
         if not channels:
             print("[推送提示] 未检测到任何推送密钥（GitHub Secrets / 环境变量），已安静跳过。")
             return
-
-        bj_now = datetime.now(timezone(timedelta(hours=8)))
-        bj_hm = bj_now.hour * 100 + bj_now.minute
-        bj_time_str = bj_now.strftime("%H:%M")
-
-        # 智能时间防呆纠偏：即使外部 Cron 复制任务时误传了 morning，也按当前真实北京时间自动纠正时段
-        detected_mode = _detect_session_mode()
-        if args.session == "auto":
-            mode = detected_mode
-        elif bj_hm >= 1500:
-            mode = "close"
-        elif 1300 <= bj_hm < 1500 and args.session == "morning":
-            mode = "tail"
-        else:
-            mode = args.session
 
         if mode == "close":
             reviews = state.get("daily_reviews", [])

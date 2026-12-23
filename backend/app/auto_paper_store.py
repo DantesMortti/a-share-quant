@@ -202,10 +202,12 @@ def run_daily_auto_session(
     use_full_market: bool = True,
     advance_if_same_day: bool = False,
     strict_live: bool = False,
+    settle_only: bool = False,
 ) -> Dict[str, Any]:
     """
     执行一次完整的每日全盘自动模拟盘调仓：
     - strict_live=True 时启用【真实行情硬熔断锁】：若无法获取真实A股行情，直接中止交易，绝不用仿真假数据下单！
+    - settle_only=True 时启用【15:00闭市仅结算锁】：只刷新收盘净值、策略权重与AI复盘战报，严禁闭市后下单！
     """
     state = load_paper_state(state_file)
     cfg = state["config"]
@@ -274,7 +276,7 @@ def run_daily_auto_session(
     now_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     actions_log: List[str] = []
 
-    # 1. 处理现有持仓卖出（严格遵循“谁买谁负责卖”原则 + 大师级四维动态出场）
+    # 1. 处理现有持仓卖出（严格遵循“谁买谁负责卖”原则 + 大师级四维动态出场；闭市仅结算模式跳过下单）
     remaining_positions: List[Dict[str, Any]] = []
     for pos in state["positions"]:
         sym = pos["symbol"]
@@ -291,7 +293,7 @@ def run_daily_auto_session(
         avail = max(0, qty - frozen)
 
         sell_reason = None
-        if avail > 0 and not is_limit_down(last_price, prev_close, sym):
+        if (not settle_only) and avail > 0 and not is_limit_down(last_price, prev_close, sym):
             sell_reason, risk_updates = evaluate_master_exit(pos, close=last_price, ma5=ma5)
             pos.update(risk_updates)
             if not sell_reason:
@@ -303,7 +305,7 @@ def run_daily_auto_session(
                 if owner_sig:
                     sell_reason = f"[{owner_sig.strategy_name}] {owner_sig.reason}"
         else:
-            # 即便今日 T+1 冻结，仍更新最高价与风控阶段状态
+            # 闭市仅结算或今日 T+1 冻结时，仍按收盘价更新最高价与风控阶段状态
             _, risk_updates = evaluate_master_exit(pos, close=last_price, ma5=ma5)
             pos.update(risk_updates)
 
@@ -344,12 +346,12 @@ def run_daily_auto_session(
 
     state["positions"] = remaining_positions
 
-    # 2. 按智能情绪仓位上限 + 多策略共振评分买入新标的
+    # 2. 按智能情绪仓位上限 + 多策略共振评分买入新标的（闭市仅结算模式跳过买入）
     held_symbols = {p["symbol"] for p in state["positions"]}
     base_max_pos = int(cfg.get("max_positions", 4))
     smart_max_pos = min(base_max_pos, int(sentiment.get("suggested_max_positions", base_max_pos)))
     position_pct = float(cfg.get("position_pct", 0.24))
-    slots = max(0, smart_max_pos - len(state["positions"]))
+    slots = 0 if settle_only else max(0, smart_max_pos - len(state["positions"]))
 
     # 估算当前总权益用于仓位分配
     est_mv = sum(
@@ -503,6 +505,11 @@ def run_daily_auto_session(
 
     # 保留最近 200 条交易与 60 条运行日志
     state["trades"] = state["trades"][:200]
+    default_no_action = (
+        "盘后收盘结算完成（15:00已闭市，仅更新收盘净值/策略权重与AI复盘战报，不执行下单）"
+        if settle_only
+        else "今日全盘扫描完成，无新增调仓成交"
+    )
     state["run_logs"].insert(
         0,
         {
@@ -510,7 +517,7 @@ def run_daily_auto_session(
             "timestamp": now_ts,
             "data_mode": market_data.mode,
             "scanned_stocks": len(cand_symbols),
-            "actions": actions_log if actions_log else ["今日全盘扫描完成，无新增调仓成交"],
+            "actions": actions_log if actions_log else [default_no_action],
             "total_equity": total_equity,
             "return_pct": total_return_pct,
         },
