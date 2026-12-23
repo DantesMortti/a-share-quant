@@ -463,9 +463,20 @@ def main() -> None:
 
     state = _init_and_auto_check(auto_post_close=auto_post_close)
     acc = state["account"]
-    sentiment, resonance_ops, all_signals = cached_signals_and_sentiment(
-        market_data.mode, market_data.sim_step_count
-    )
+
+    # 首屏秒开优化：优先直接读取 GitHub Actions 已算好的 sentiment / resonance（0.01s 秒开），
+    # 避免每次打开网页时同步阻塞拉取 36 只日K线与东财接口导致 20 秒白屏！
+    if state.get("sentiment") and not st.session_state.get("force_live_scan"):
+        sentiment = state["sentiment"]
+        resonance_ops = state.get("resonance_opportunities", [])
+        all_signals_raw = state.get("latest_signals", [])
+        all_signals = all_signals_raw
+    else:
+        sentiment, resonance_ops, all_signals_obj = cached_signals_and_sentiment(
+            market_data.mode, market_data.sim_step_count
+        )
+        all_signals = [s.model_dump() for s in all_signals_obj]
+        st.session_state["force_live_scan"] = False
 
     # ==================== 顶部概览与养家全市场情绪周期面板 ====================
     st.title(f"📈 A股短线大师量化系统 {APP_VERSION}")
@@ -817,7 +828,14 @@ def main() -> None:
 
     # ==================== Tab 4: 7策略共振 + RPS + 主线板块选股台 ====================
     with tab_signals:
-        st.subheader(f"🔥 {APP_VERSION} 智能大师选股雷达（{len(strategies)}策略共振 + 欧奈尔RPS + 主线板块）")
+        sh1, sh2 = st.columns([3, 1])
+        with sh1:
+            st.subheader(f"🔥 {APP_VERSION} 智能大师选股雷达（{len(strategies)}策略共振 + 欧奈尔RPS + 主线板块）")
+        with sh2:
+            if st.button("🔄 实时重扫36只全池", use_container_width=True):
+                st.cache_data.clear()
+                st.session_state["force_live_scan"] = True
+                st.rerun()
         if resonance_ops:
             res_df = pd.DataFrame(
                 [
@@ -872,19 +890,19 @@ def main() -> None:
 
         sig_rows = [
             {
-                "代码": s.symbol,
-                "名称": s.name,
-                "策略": s.strategy_name,
-                "信号": s.action,
-                "评分": s.score,
-                "现价": s.price,
-                "止损": s.stop_loss,
-                "止盈": s.take_profit,
-                "触发理由": s.reason,
+                "代码": s["symbol"],
+                "名称": s["name"],
+                "策略": s["strategy_name"],
+                "信号": s["action"],
+                "评分": s["score"],
+                "现价": s["price"],
+                "止损": s.get("stop_loss"),
+                "止盈": s.get("take_profit"),
+                "触发理由": s["reason"],
             }
             for s in all_signals
-            if (sig_strat == "ALL" or s.strategy_id == sig_strat)
-            and (sig_act == "ALL" or s.action == sig_act)
+            if (sig_strat == "ALL" or s["strategy_id"] == sig_strat)
+            and (sig_act == "ALL" or s["action"] == sig_act)
         ]
         st.dataframe(pd.DataFrame(sig_rows), use_container_width=True, hide_index=True, height=380)
 
