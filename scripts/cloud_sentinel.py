@@ -44,7 +44,7 @@ def _bj_now() -> datetime:
 
 
 def _tencent_code(symbol: str) -> str:
-    if symbol.startswith(("6", "9")):
+    if symbol.startswith(("5", "6", "9")):
         return f"sh{symbol}"
     if symbol.startswith(("8", "4")):
         return f"bj{symbol}"
@@ -273,15 +273,20 @@ def main() -> None:
         cur_sl = float(pos.get("stop_loss") or avg_cost * 0.95)
         risk_stage = pos.get("risk_stage", "正常风控")
 
-        if peak_gain_pct >= 0.06:
-            be_sl = round(avg_cost * 1.005, 2)
+        # V3.5 双轨定制盘中锁利：二波奔跑轨 vs 灵敏锁利轨
+        is_run_track = pos.get("strategy_id") in ("air_refuel", "dragon_momentum", "ma_pullback")
+        be_trig, be_lock = (0.060, 1.005) if is_run_track else (0.032, 1.008)
+        tr_trig, tr_dd = (0.100, 0.032) if is_run_track else (0.052, 0.022)
+
+        if peak_gain_pct >= be_trig:
+            be_sl = round(avg_cost * be_lock, 2)
             if be_sl > cur_sl:
                 cur_sl = be_sl
                 state_changed = True
             risk_stage = "🛡️已保本"
 
-        if peak_gain_pct >= 0.10 or (day_pct >= 6.5 and cur_gain_pct >= 0.04):
-            trail_sl = round(highest * (1.0 - 0.028), 2)
+        if peak_gain_pct >= tr_trig or (day_pct >= 6.0 and cur_gain_pct >= 0.035):
+            trail_sl = round(highest * (1.0 - tr_dd), 2)
             if trail_sl > cur_sl:
                 cur_sl = trail_sl
                 state_changed = True
@@ -348,11 +353,15 @@ def main() -> None:
 
     state["positions"] = remaining_positions
 
-    # ==================== 2. 盘中主线龙头突发放量急拉突击 ====================
-    max_pos = int(cfg.get("max_positions", 4))
+    # ==================== 2. 尾盘趋势确认窗口放量急拉突击（彻底封死 09:40 早盘骗炮陷阱！） ====================
+    # 上午与午后早段专职做急跌止损 + 冲高回落锁利；仅 14:00~14:52 尾盘且情绪健康、未超建议仓位上限时允许开仓
+    sentiment = state.get("sentiment", {})
+    phase_id = sentiment.get("phase_id", "ignition")
+    sentiment_max_pos = int(sentiment.get("suggested_max_positions", cfg.get("max_positions", 4)))
+    max_pos = min(int(cfg.get("max_positions", 4)), sentiment_max_pos)
     held_syms = {p["symbol"] for p in state["positions"]}
-    in_buy_window = (940 <= hm <= 1125) or (1305 <= hm <= 1452)
-    if (not args.no_buy) and (in_buy_window or args.force) and len(state["positions"]) < max_pos:
+    in_tail_buy_window = (1400 <= hm <= 1452) and (phase_id in ("main_wave", "ignition"))
+    if (not args.no_buy) and (in_tail_buy_window or args.force) and len(state["positions"]) < max_pos:
         surge_candidates = []
         for q in snap["quotes"]:
             sym = q["symbol"]

@@ -4,23 +4,28 @@ from ..config import DEFAULT_WATCHLIST
 from ..data_provider import market_data
 from ..market_regime import regime_engine
 from ..models import StrategyMeta, StrategySignal
+from .air_refuel import AirRefuelStrategy
 from .base import BaseStrategy
 from .boll_squeeze import BollSqueezeStrategy
 from .dragon_momentum import DragonMomentumStrategy
+from .gap_reversal import GapReversalStrategy
 from .ma_pullback import MAPullbackStrategy
-from .macd_golden_cross import MACDGoldenCrossStrategy
 from .rsi_reversion import RSIReversionStrategy
 from .vcp_breakout import VCPBreakoutStrategy
 from .volume_breakout import VolumeBreakoutStrategy
+from .wyckoff_spring import WyckoffSpringStrategy
 
+# V3.5 精锐 9 大策略矩阵（优胜劣汰：淘汰表现垫底的 MACD水上金叉，晋级威科夫弹簧 / 大阳缩量悬停 / 跳空承接反包）
 STRATEGIES: Dict[str, BaseStrategy] = {
+    "wyckoff_spring": WyckoffSpringStrategy(),
+    "air_refuel": AirRefuelStrategy(),
+    "gap_reversal": GapReversalStrategy(),
+    "rsi_reversion": RSIReversionStrategy(),
     "vcp_breakout": VCPBreakoutStrategy(),
     "volume_breakout": VolumeBreakoutStrategy(),
     "dragon_momentum": DragonMomentumStrategy(),
     "ma_pullback": MAPullbackStrategy(),
-    "macd_golden_cross": MACDGoldenCrossStrategy(),
     "boll_squeeze": BollSqueezeStrategy(),
-    "rsi_reversion": RSIReversionStrategy(),
 }
 
 
@@ -113,14 +118,29 @@ def scan_resonance_opportunities(
     hot_sectors: Optional[List[str]] = None,
 ) -> List[Dict[str, Any]]:
     """
-    V2.0 智能大师级选股雷达：
-    - 7 大短线策略共振加权（>=2 策略同时 BUY 标记为【🔥 多策略共振】）
+    V3.5 智能大师级选股雷达：
+    - 9 大精锐短线策略共振加权（>=2 策略同时 BUY 标记为【🔥 多策略共振】）
     - 叠加【欧奈尔 RPS20 相对强度】过滤（RPS20 >= 75 加分，弱势股降权）
     - 叠加【主线板块共振】（所属板块命中当日主线 Top 3 加分）
+    - 叠加【普跌日逆势抗跌 Alpha】（二轮实验胜出方案B：普跌日逆势收阳站稳MA10额外+10分！）
     """
     target_symbols = symbols or [item["symbol"] for item in DEFAULT_WATCHLIST]
     if hot_sectors is None:
         hot_sectors = regime_engine.get_market_regime().get("hot_sector_names", [])
+
+    # 计算当日标的池下跌家数占比，识别是否为“普跌恐慌日”
+    day_pct_map: Dict[str, float] = {}
+    above_ma10_map: Dict[str, bool] = {}
+    for sym in target_symbols:
+        df, _ = market_data.get_daily_bars(sym, days=20)
+        if not df.empty:
+            last = df.iloc[-1]
+            day_pct_map[sym] = float(last["pct_change"])
+            above_ma10_map[sym] = float(last["close"]) >= float(last["ma10"])
+    is_broad_down_day = (
+        len(day_pct_map) >= 10
+        and (sum(1 for p in day_pct_map.values() if p < 0) / len(day_pct_map)) >= 0.65
+    )
 
     rps_map = compute_rps_rankings(target_symbols)
     all_sigs = scan_signals(strategy_id=None, symbols=target_symbols)
@@ -147,20 +167,31 @@ def scan_resonance_opportunities(
         rps20 = rps_info["rps20"]
         rps50 = rps_info["rps50"]
 
-        # 综合打分：基础分 + 多策略共振(+8/个) + 主线板块(+7) + RPS强势(+6) / 弱势降权(-8)
+        # 普跌日逆势抗跌 Alpha 判定
+        is_down_day_alpha = (
+            is_broad_down_day
+            and day_pct_map.get(sym, 0.0) >= 0.6
+            and above_ma10_map.get(sym, False)
+        )
+
+        # 综合打分：基础分 + 多策略共振(+8/个) + 主线板块(+7) + RPS强势(+6) + 普跌抗跌Alpha(+10)
         bonus = (resonance_count - 1) * 8.0
         if in_hot_sector:
             bonus += 7.0
         if rps20 >= 75.0:
             bonus += 6.0
-        elif rps20 < 30.0 and top.strategy_id != "rsi_reversion":
+        elif rps20 < 30.0 and top.strategy_id not in ("rsi_reversion", "wyckoff_spring"):
             bonus -= 8.0
+        if is_down_day_alpha:
+            bonus += 10.0
 
         composite_score = round(min(100.0, max(0.0, top.score + bonus)), 1)
 
         tags = []
         if resonance_count >= 2:
             tags.append(f"🔥{resonance_count}策略共振")
+        if is_down_day_alpha:
+            tags.append("🛡️普跌抗跌Alpha")
         if in_hot_sector:
             tags.append(f"🚀主线:{sector}")
         if rps20 >= 75.0:
@@ -176,6 +207,7 @@ def scan_resonance_opportunities(
                 "resonance_count": resonance_count,
                 "is_resonance": resonance_count >= 2,
                 "in_hot_sector": in_hot_sector,
+                "is_down_day_alpha": is_down_day_alpha,
                 "rps20": rps20,
                 "rps50": rps50,
                 "ret20_pct": rps_info["ret20_pct"],

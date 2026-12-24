@@ -16,8 +16,8 @@ logger = logging.getLogger(__name__)
 
 
 def _tencent_code(symbol: str) -> str:
-    """将 6 位 A 股代码转换为腾讯财经代码格式（sh60xxxx/sh68xxxx/sz00xxxx/sz30xxxx）。"""
-    if symbol.startswith(("6", "9")):
+    """将 6 位 A 股/ETF 代码转换为腾讯财经代码格式（sh5/sh6/sh9、sz0/sz1/sz3）。"""
+    if symbol.startswith(("5", "6", "9")):
         return f"sh{symbol}"
     if symbol.startswith(("8", "4")):
         return f"bj{symbol}"
@@ -174,7 +174,11 @@ class MarketDataProvider:
 
         end_dt = datetime.now()
         start_dt = end_dt - timedelta(days=int(count * 1.65) + 30)
-        raw = ak.stock_zh_a_hist(
+        # 兼容 akshare >= 1.20.46 将 stock_zh_a_hist 重命名为 stock_zh_a_hist_em
+        hist_fn = getattr(ak, "stock_zh_a_hist_em", None) or getattr(ak, "stock_zh_a_hist", None)
+        if hist_fn is None:
+            return None
+        raw = hist_fn(
             symbol=symbol,
             period="daily",
             start_date=start_dt.strftime("%Y%m%d"),

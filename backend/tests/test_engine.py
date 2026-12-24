@@ -37,22 +37,24 @@ def test_strategies_scan_and_backtest():
     from app.strategies.registry import compute_rps_rankings
 
     signals = scan_signals()
-    assert len(signals) >= 84  # 12只标的 x 7个短线策略
+    assert len(signals) >= 300  # 42只标的(36龙头+6ETF) x 9个精锐短线策略
 
-    res = run_backtest("vcp_breakout", days=90, initial_cash=300_000.0)
-    assert res["strategy_id"] == "vcp_breakout"
+    res = run_backtest("wyckoff_spring", days=90, initial_cash=300_000.0)
+    assert res["strategy_id"] == "wyckoff_spring"
     assert res["trading_days"] > 30
     assert len(res["equity_curve"]) == res["trading_days"]
 
     comp = compare_all_strategies(days=90, initial_cash=300_000.0)
-    assert len(comp["results"]) == 7
+    assert len(comp["results"]) == 9
     assert comp["best_strategy_id"] in {
+        "wyckoff_spring",
+        "air_refuel",
+        "gap_reversal",
         "vcp_breakout",
         "volume_breakout",
         "ma_pullback",
         "rsi_reversion",
         "dragon_momentum",
-        "macd_golden_cross",
         "boll_squeeze",
     }
 
@@ -73,14 +75,14 @@ def test_strategies_scan_and_backtest():
     qty = calc_risk_parity_quantity(300_000.0, 300_000.0, 100.0, sl)
     assert qty >= 100 and qty % 100 == 0
 
-    # +12% 上涨后回撤触发移动追踪止盈
-    pos_trail = {"avg_cost": 100.0, "highest_price": 115.0, "holding_days": 2, "stop_loss": 95.0}
-    reason, upd = evaluate_master_exit(pos_trail, close=110.0, ma5=112.0)
+    # 验证双轨定制止盈：灵敏锁利轨 (+6% 涨后回撤触发移动追踪止盈)
+    pos_trail = {"avg_cost": 100.0, "highest_price": 108.0, "holding_days": 2, "stop_loss": 95.0, "strategy_id": "wyckoff_spring"}
+    reason, upd = evaluate_master_exit(pos_trail, close=105.0, ma5=106.0)
     assert reason is not None and "追踪止盈" in reason
     assert upd["risk_stage"] == "🚀追踪止盈中"
 
-    # 持有3日横盘滞涨触发时间止损
-    pos_time = {"avg_cost": 100.0, "highest_price": 101.2, "holding_days": 3, "stop_loss": 95.0}
+    # 持有4日横盘滞涨触发时间止损
+    pos_time = {"avg_cost": 100.0, "highest_price": 101.2, "holding_days": 4, "stop_loss": 95.0, "strategy_id": "air_refuel"}
     reason_t, _ = evaluate_master_exit(pos_time, close=100.5, ma5=100.4)
     assert reason_t is not None and "时间止损" in reason_t
 
@@ -98,16 +100,16 @@ def test_v25_meta_strategy_walk_forward_and_daily_review():
     from app.market_regime import regime_engine
     from app.meta_strategy import compute_adaptive_strategy_weights
 
-    # 1. 验证策略自适应权重与连亏熔断引擎
+    # 1. 验证策略自适应权重与连亏熔断引擎 (9大精锐策略)
     weights = compute_adaptive_strategy_weights(lookback_days=60, slippage_pct=0.0015)
-    assert len(weights) == 7
+    assert len(weights) == 9
     for w in weights.values():
         assert 0.0 <= w["weight"] <= 1.5
         assert "status" in w
 
     # 2. 验证样本外 Walk-Forward 防过拟合体检
     wf = run_walk_forward_audit(days=120, slippage_pct=0.0015)
-    assert len(wf) == 7
+    assert len(wf) == 9
     assert all(r["grade"].startswith(("A", "B", "C")) for r in wf)
 
     # 3. 验证每日盘后 AI 复盘战报生成

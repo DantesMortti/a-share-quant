@@ -50,27 +50,39 @@ def calc_risk_parity_quantity(
     return max(0, lots * LOT_SIZE)
 
 
+# 需要给足二波呼吸空间的「波段奔跑轨」策略；其余反抽/假跌破/突破策略采用「灵敏锁利轨」
+RUN_TRACK_STRATEGIES = {"air_refuel", "dragon_momentum", "ma_pullback"}
+
+
 def evaluate_master_exit(
     pos: Dict[str, Any],
     close: float,
     ma5: float,
-    time_stop_days: int = 3,
-    breakeven_trigger_pct: float = 0.06,
-    trailing_trigger_pct: float = 0.10,
-    trailing_drawdown_pct: float = 0.038,
+    time_stop_days: int = 4,
 ) -> Tuple[Optional[str], Dict[str, Any]]:
     """
-    大师级四维动态出场引擎（直接更新 pos 的 highest_price / stop_loss / risk_stage）：
-    1. 移动追踪止盈（Trailing Stop）：
-       - 浮盈 >= +6%：止损自动上移至保本线（avg_cost * 1.005），立于不败之地
-       - 浮盈 >= +10%：启动最高价回撤 3.8% 追踪止盈，彻底解决固定止盈卖飞主升浪大牛股的问题
-    2. ATR 动态止损：跌破当前有效止损线立即截断亏损
-    3. 时间止损（Time Stop）：持有满 3 个交易日且收益在 [-1.5%, +2.0%] 横盘滞涨，果断换股释放资金
+    V3.5 大师级双轨定制四维动态出场引擎（直接更新 pos 的 highest_price / stop_loss / risk_stage）：
+    1. 灵敏锁利轨（威科夫弹簧 / 跳空反包 / RSI超跌 / VCP / 量价突破 / 布林缩口）：
+       - 浮盈 >= +3.2%：立即上移止损至 +0.8% 净利保本线（覆盖双边滑点）
+       - 浮盈 >= +5.2%：启动最高价回撤 2.2% 紧凑移动止盈，专治白马股涨 5% 又坐过山车！
+    2. 波段奔跑轨（大阳缩量悬停 / 龙头强势二波 / 均线动量回踩）：
+       - 浮盈 >= +6.0%：上移止损至 +0.5% 保本线
+       - 浮盈 >= +10.0%：启动最高价回撤 3.5% 移动追踪止盈，吃满二波主升浪！
+    3. ATR 动态止损：跌破当前有效止损线立即截断亏损
+    4. 时间止损：持有满 4 个交易日仍在 [-1.5%, +1.5%] 横盘滞涨，果断换股释放资金
     """
     avg_cost = float(pos["avg_cost"])
     highest = max(float(pos.get("highest_price", avg_cost)), close)
     holding_days = int(pos.get("holding_days", 0))
     cur_sl = float(pos.get("stop_loss") or avg_cost * 0.95)
+    strat_id = str(pos.get("strategy_id", ""))
+
+    if strat_id in RUN_TRACK_STRATEGIES:
+        breakeven_trigger_pct, breakeven_lock = 0.060, 1.005
+        trailing_trigger_pct, trailing_drawdown_pct = 0.100, 0.035
+    else:
+        breakeven_trigger_pct, breakeven_lock = 0.032, 1.008
+        trailing_trigger_pct, trailing_drawdown_pct = 0.052, 0.022
 
     peak_gain_pct = (highest / avg_cost - 1.0) if avg_cost > 0 else 0.0
     cur_gain_pct = (close / avg_cost - 1.0) if avg_cost > 0 else 0.0
@@ -78,14 +90,14 @@ def evaluate_master_exit(
     risk_stage = "正常风控"
     updated_sl = cur_sl
 
-    # 阶段1：盈利达 +6%，上移止损至保本线
+    # 阶段1：上移止损至保本锁利线
     if peak_gain_pct >= breakeven_trigger_pct:
-        be_sl = round(avg_cost * 1.005, 2)
+        be_sl = round(avg_cost * breakeven_lock, 2)
         if be_sl > updated_sl:
             updated_sl = be_sl
         risk_stage = "🛡️已保本"
 
-    # 阶段2：盈利达 +10%，启动最高价回撤追踪止盈
+    # 阶段2：启动最高价回撤移动追踪止盈
     if peak_gain_pct >= trailing_trigger_pct:
         trail_sl = round(highest * (1.0 - trailing_drawdown_pct), 2)
         if trail_sl > updated_sl:
@@ -107,7 +119,7 @@ def evaluate_master_exit(
             )
         if risk_stage == "🛡️已保本":
             return (
-                f"[保本保护离场] 回落触及保本线¥{updated_sl:.2f} (收益{cur_gain_pct * 100:+.2f}%)",
+                f"[保本锁利离场] 回落触及保本线¥{updated_sl:.2f} (收益{cur_gain_pct * 100:+.2f}%)",
                 updates,
             )
         return (
@@ -115,15 +127,15 @@ def evaluate_master_exit(
             updates,
         )
 
-    # 浮盈超 12% 且跌破 MA5 动能线，锁定主升浪利润
-    if peak_gain_pct >= 0.12 and ma5 > 0 and close < ma5 * 0.992:
+    # 浮盈超 9.5% 且跌破 MA5 动能线，锁定主升浪利润
+    if peak_gain_pct >= 0.095 and ma5 > 0 and close < ma5 * 0.993:
         return (
             f"[5日线移动止盈] 主升浪后跌破MA5(¥{ma5:.2f})锁定利润 ({cur_gain_pct * 100:+.2f}%)",
             updates,
         )
 
-    # 时间止损：持满 3 个交易日仍横盘不涨，果断腾笼换鸟
-    if holding_days >= time_stop_days and -0.015 <= cur_gain_pct <= 0.020:
+    # 时间止损：持满 4 个交易日仍横盘不涨，果断腾笼换鸟
+    if holding_days >= time_stop_days and -0.015 <= cur_gain_pct <= 0.015:
         return (
             f"[时间止损换股] 持有{holding_days}日横盘滞涨({cur_gain_pct * 100:+.2f}%)，释放资金切主线",
             updates,

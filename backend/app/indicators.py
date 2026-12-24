@@ -58,9 +58,14 @@ def compute_indicators(df: pd.DataFrame) -> pd.DataFrame:
     prev_vol_ma5 = out["vol_ma5"].shift(1).replace(0, np.nan)
     out["vol_ratio"] = (vol / prev_vol_ma5).fillna(1.0)
 
-    # 20日高低点（不包含当日，用于突破判断）
+    # 20日高低点与15日低点（不包含当日，用于突破与威科夫弹簧假跌破判断）
     out["high20_prev"] = high.rolling(20, min_periods=5).max().shift(1)
     out["low20_prev"] = low.rolling(20, min_periods=5).min().shift(1)
+    out["low15_prev"] = low.rolling(15, min_periods=5).min().shift(1)
+
+    # 日内收盘强度 IBS = (close - low) / (high - low)
+    span = (high - low).replace(0, np.nan)
+    out["ibs"] = ((close - low) / span).fillna(0.5)
 
     # ATR14
     prev_close = close.shift(1)

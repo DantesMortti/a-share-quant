@@ -232,6 +232,7 @@ def run_backtest(
                     "stop_loss": smart_sl,
                     "take_profit": round(exec_price * (1.0 + take_profit_pct), 2),
                     "risk_stage": "正常风控",
+                    "strategy_id": strategy.meta.id,
                 }
                 trades.append(
                     {

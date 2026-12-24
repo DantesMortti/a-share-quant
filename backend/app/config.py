@@ -7,8 +7,8 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DATA_DIR / "paper_trading.db"
 
 # 系统全局唯一版本与同步仓库标准常量（Single Source of Truth）
-APP_VERSION = "V3.0"
-APP_SEMVER = "3.0.0"
+APP_VERSION = "V3.5"
+APP_SEMVER = "3.5.0"
 GITHUB_REPO = "DantesMortti/a-share-quant"
 GITHUB_BRANCH = "main"
 
@@ -72,15 +72,22 @@ DEFAULT_WATCHLIST: List[Dict[str, str]] = [
     {"symbol": "601318", "name": "中国平安", "sector": "保险", "board": "主板"},
     {"symbol": "000001", "name": "平安银行", "sector": "银行", "board": "主板"},
     {"symbol": "600036", "name": "招商银行", "sector": "银行", "board": "主板"},
+    # 核心行业 ETF 卫星池（天然 0 印花税 + 趋势纯粹无个股暴雷风险，完美契合万0.854免5费率）
+    {"symbol": "588000", "name": "科创50ETF", "sector": "科技宽基ETF", "board": "ETF"},
+    {"symbol": "512480", "name": "半导体ETF", "sector": "半导体", "board": "ETF"},
+    {"symbol": "512880", "name": "证券ETF", "sector": "券商", "board": "ETF"},
+    {"symbol": "159915", "name": "创业板ETF", "sector": "成长宽基ETF", "board": "ETF"},
+    {"symbol": "515030", "name": "新能源车ETF", "sector": "新能源", "board": "ETF"},
+    {"symbol": "159819", "name": "人工智能ETF", "sector": "人工智能", "board": "ETF"},
 ]
 
 SYMBOL_MAP: Dict[str, Dict[str, str]] = {item["symbol"]: item for item in DEFAULT_WATCHLIST}
 
 
 def get_price_limit_pct(symbol: str) -> float:
-    """根据A股板块返回涨跌停幅度（300/688为20%，其余主板10%）。"""
-    if symbol.startswith("300") or symbol.startswith("301") or symbol.startswith("688"):
+    """根据A股板块/ETF返回涨跌停幅度（300/688/588/159915为20%，其余主板与普通ETF为10%）。"""
+    if symbol.startswith(("300", "301", "688", "588")) or symbol in ("159915",):
         return 0.20
-    if symbol.startswith("8") or symbol.startswith("4"):
+    if symbol.startswith(("8", "4")):
         return 0.30
     return 0.10

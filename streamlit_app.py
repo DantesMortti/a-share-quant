@@ -457,8 +457,9 @@ def main() -> None:
             f"- 佣金率：`万{COMMISSION_RATE * 10000:.3f}`（**免5**，最低 `¥{MIN_COMMISSION:.0f}`）\n"
             f"- 过户费：`万{TRANSFER_FEE_RATE * 10000:.1f}` | 卖出印花税：**`0`**\n"
             f"- 仓位管理：`ATR风险平价`（单笔最大风险 ≤ 1.8%）\n"
-            f"- 动态出场：`ATR止损` + `+6%保本` + `+10%移动追踪止盈` + `3日横盘时间止损`\n"
-            f"- 云端定时：`GitHub Actions` 每个交易日 **10:30 / 14:35 / 15:15** 自动运行并推送手机"
+            f"- 动态出场：`ATR止损` + `双轨止盈(+3.2%灵敏保本 / +6%波段奔跑)` + `4日横盘时间止损`\n"
+            f"- 标的矩阵：`36只主线龙头 + 6只核心行业ETF`（全自动0印花税套利）\n"
+            f"- 云端定时：`GitHub Actions` 每个交易日 **10:30 / 14:35 / 15:15** + **盘中5分钟极速哨兵**"
         )
 
     state = _init_and_auto_check(auto_post_close=auto_post_close)
@@ -484,8 +485,8 @@ def main() -> None:
         f'<div>'
         f'<span class="badge-rule">初始资金 ¥{acc["initial_cash"]:,.0f}</span>'
         f'<span class="badge-rule">万0.854免5 · 0印花税</span>'
-        f'<span class="badge-hot">7大策略自适应权重 + 连亏熔断</span>'
-        f'<span class="badge-rule">ATR动态风控 + 移动止盈 + 3日时间止损</span>'
+        f'<span class="badge-hot">{len(strategies)}大精锐策略(含威科夫弹簧/缩量悬停/跳空反包) + 6核心ETF</span>'
+        f'<span class="badge-rule">双轨定制止盈 + 尾盘防骗炮哨兵</span>'
         f'<span class="badge-hot">📱 盘中预警 + 15:15战报自动推送</span>'
         f'<span class="badge-rule">最近结算: {acc.get("last_run_date") or "--"}</span>'
         f'</div>',
@@ -546,7 +547,7 @@ def main() -> None:
             "🔴 盘中实时变化",
             "📊 自动模拟盘实况",
             "🧬 策略进化 & AI复盘",
-            "🔥 7策略共振 + RPS",
+            f"🔥 {len(strategies)}策略共振 + RPS",
             "🕯️ K线与买卖点",
             "🏆 滑点回测 & 防过拟合",
             "📱 手机推送中心",
@@ -1005,12 +1006,14 @@ def main() -> None:
         if comp:
             fig_bt = go.Figure()
             colors = {
+                "wyckoff_spring": "#22d3ee",
+                "air_refuel": "#fb923c",
+                "gap_reversal": "#e879f9",
                 "vcp_breakout": "#facc15",
                 "volume_breakout": "#ef4444",
                 "ma_pullback": "#38bdf8",
                 "rsi_reversion": "#f59e0b",
                 "dragon_momentum": "#ec4899",
-                "macd_golden_cross": "#10b981",
                 "boll_squeeze": "#a855f7",
             }
             for r in comp["results"]:
