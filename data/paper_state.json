@@ -14,15 +14,15 @@
   },
   "account": {
     "initial_cash": 300000.0,
-    "cash": 90250.25,
-    "market_value": 207929.0,
-    "total_equity": 298179.25,
-    "total_pnl": -1820.75,
-    "total_return_pct": -0.61,
-    "position_ratio_pct": 69.7,
+    "cash": 156608.92,
+    "market_value": 139792.0,
+    "total_equity": 296400.92,
+    "total_pnl": -3599.08,
+    "total_return_pct": -1.2,
+    "position_ratio_pct": 47.2,
     "last_run_date": "2026-12-25",
-    "updated_at": "2026-12-25 02:32:17",
-    "data_mode": "tencent_live",
+    "updated_at": "2026-12-25 13:40:19",
+    "data_mode": "tencent_realtime",
     "scanned_count": 42
   },
   "positions": [
@@ -33,19 +33,19 @@
       "frozen_qty": 0,
       "available_qty": 1600,
       "avg_cost": 45.1643,
-      "last_price": 43.77,
+      "last_price": 43.27,
       "highest_price": 45.16,
       "holding_days": 3,
       "risk_stage": "正常风控",
-      "market_value": 70032.0,
-      "unrealized_pnl": -2230.88,
-      "pnl_pct": -3.09,
+      "market_value": 69232.0,
+      "unrealized_pnl": -3030.88,
+      "pnl_pct": -4.19,
       "strategy_id": "rsi_reversion",
       "strategy_name": "RSI超跌均值回归",
       "stop_loss": 43.24,
       "take_profit": 49.22,
       "buy_date": "2026-12-22",
-      "day_pct": -0.25
+      "day_pct": -1.39
     },
     {
       "symbol": "600036",
@@ -54,43 +54,36 @@
       "frozen_qty": 0,
       "available_qty": 1600,
       "avg_cost": 43.9242,
-      "last_price": 44.09,
-      "highest_price": 44.09,
+      "last_price": 44.1,
+      "highest_price": 44.25,
       "holding_days": 2,
       "risk_stage": "正常风控",
-      "market_value": 70544.0,
-      "unrealized_pnl": 265.28,
-      "pnl_pct": 0.38,
+      "market_value": 70560.0,
+      "unrealized_pnl": 281.28,
+      "pnl_pct": 0.4,
       "strategy_id": "boll_squeeze",
       "strategy_name": "布林缩口变盘突破",
       "stop_loss": 42.69,
       "take_profit": 49.63,
       "buy_date": "2026-12-23",
-      "day_pct": 0.66
-    },
-    {
-      "symbol": "601689",
-      "name": "拓普集团",
-      "total_qty": 1300,
-      "frozen_qty": 0,
-      "available_qty": 1300,
-      "avg_cost": 52.925,
-      "last_price": 51.81,
-      "highest_price": 54.6,
-      "holding_days": 1,
-      "risk_stage": "正常风控",
-      "market_value": 67353.0,
-      "unrealized_pnl": -1449.5,
-      "pnl_pct": -2.11,
-      "strategy_id": "cloud_sentinel_surge",
-      "strategy_name": "盘中放量急拉",
-      "stop_loss": 50.54,
-      "take_profit": 59.27,
-      "buy_date": "2026-12-24",
-      "day_pct": -3.25
+      "day_pct": 0.68
     }
   ],
   "trades": [
+    {
+      "trade_date": "2026-12-25",
+      "timestamp": "2026-12-25 13:40:19",
+      "symbol": "601689",
+      "name": "拓普集团",
+      "side": "SELL",
+      "quantity": 1300,
+      "price": 51.05,
+      "amount": 66365.0,
+      "fee": 6.33,
+      "realized_pnl": -2443.83,
+      "strategy_id": "cloud_sentinel",
+      "reason": "[盘中闪崩急杀保护] 日内急跌-4.67%触发紧急止损"
+    },
     {
       "trade_date": "2026-12-25",
       "timestamp": "2026-12-25 09:35:30",
@@ -409,6 +402,17 @@
     }
   ],
   "run_logs": [
+    {
+      "date": "2026-12-25",
+      "timestamp": "2026-12-25 13:40:19",
+      "data_mode": "tencent_realtime",
+      "scanned_stocks": 42,
+      "actions": [
+        "⚡ 卖出 拓普集团(601689) 1300股 @¥51.05，盈亏 ¥-2,443.83（[盘中闪崩急杀保护] 日内急跌-4.67%触发紧急止损）"
+      ],
+      "total_equity": 296400.92,
+      "return_pct": -1.2
+    },
     {
       "date": "2026-12-25",
       "timestamp": "2026-12-25 02:32:17",
