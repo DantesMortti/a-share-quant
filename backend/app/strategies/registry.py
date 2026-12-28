@@ -10,13 +10,15 @@ from .boll_squeeze import BollSqueezeStrategy
 from .dragon_momentum import DragonMomentumStrategy
 from .gap_reversal import GapReversalStrategy
 from .ma_pullback import MAPullbackStrategy
+from .overnight_limit_gene import OvernightLimitGeneStrategy
 from .rsi_reversion import RSIReversionStrategy
 from .vcp_breakout import VCPBreakoutStrategy
 from .volume_breakout import VolumeBreakoutStrategy
 from .wyckoff_spring import WyckoffSpringStrategy
 
-# V3.5 精锐 9 大策略矩阵（优胜劣汰：淘汰表现垫底的 MACD水上金叉，晋级威科夫弹簧 / 大阳缩量悬停 / 跳空承接反包）
+# V4.0 10 大策略矩阵（9 大核心稳健/趋势策略 + 1 套独立 25% 仓位尾盘隔夜打板策略）
 STRATEGIES: Dict[str, BaseStrategy] = {
+    "overnight_limit_gene": OvernightLimitGeneStrategy(),
     "wyckoff_spring": WyckoffSpringStrategy(),
     "air_refuel": AirRefuelStrategy(),
     "gap_reversal": GapReversalStrategy(),

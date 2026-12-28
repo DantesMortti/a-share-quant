@@ -110,6 +110,14 @@ def evaluate_master_exit(
         "risk_stage": risk_stage,
     }
 
+    # 方案A 独立尾盘隔夜打板仓铁律：次日（holding_days >= 1）无论涨跌 100% 强制清仓，绝不过第二夜！
+    if strat_id == "overnight_limit_gene" and holding_days >= 1:
+        updates["risk_stage"] = "⚡次日必清执行"
+        return (
+            f"[尾盘打板次日必清] 严格执行T+1日内清仓铁律 (收益{cur_gain_pct * 100:+.2f}%)",
+            updates,
+        )
+
     # 检查出场触发
     if close <= updated_sl:
         if risk_stage == "🚀追踪止盈中":

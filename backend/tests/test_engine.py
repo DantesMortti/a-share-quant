@@ -45,8 +45,9 @@ def test_strategies_scan_and_backtest():
     assert len(res["equity_curve"]) == res["trading_days"]
 
     comp = compare_all_strategies(days=90, initial_cash=300_000.0)
-    assert len(comp["results"]) == 9
+    assert len(comp["results"]) == 10
     assert comp["best_strategy_id"] in {
+        "overnight_limit_gene",
         "wyckoff_spring",
         "air_refuel",
         "gap_reversal",
@@ -86,6 +87,11 @@ def test_strategies_scan_and_backtest():
     reason_t, _ = evaluate_master_exit(pos_time, close=100.5, ma5=100.4)
     assert reason_t is not None and "时间止损" in reason_t
 
+    # V4.0 独立尾盘隔夜打板仓：次日(holding_days=1)无论涨跌强制清仓
+    pos_ov = {"avg_cost": 100.0, "highest_price": 101.0, "holding_days": 1, "stop_loss": 96.0, "strategy_id": "overnight_limit_gene"}
+    reason_ov, _ = evaluate_master_exit(pos_ov, close=100.8, ma5=100.0)
+    assert reason_ov is not None and "次日必清" in reason_ov
+
     # 验证盘中快照与分时走势接口
     snap = market_data.get_intraday_quotes(["300059", "601318"])
     assert len(snap["quotes"]) == 2
@@ -100,16 +106,16 @@ def test_v25_meta_strategy_walk_forward_and_daily_review():
     from app.market_regime import regime_engine
     from app.meta_strategy import compute_adaptive_strategy_weights
 
-    # 1. 验证策略自适应权重与连亏熔断引擎 (9大精锐策略)
+    # 1. 验证策略自适应权重与连亏熔断引擎 (10大策略)
     weights = compute_adaptive_strategy_weights(lookback_days=60, slippage_pct=0.0015)
-    assert len(weights) == 9
+    assert len(weights) == 10
     for w in weights.values():
         assert 0.0 <= w["weight"] <= 1.5
         assert "status" in w
 
     # 2. 验证样本外 Walk-Forward 防过拟合体检
     wf = run_walk_forward_audit(days=120, slippage_pct=0.0015)
-    assert len(wf) == 9
+    assert len(wf) == 10
     assert all(r["grade"].startswith(("A", "B", "C")) for r in wf)
 
     # 3. 验证每日盘后 AI 复盘战报生成

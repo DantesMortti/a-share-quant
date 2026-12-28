@@ -249,11 +249,16 @@ def run_daily_auto_session(
     # 扫描信号（自动过滤已触发连亏熔断休眠的策略新开仓信号）
     all_signals = scan_signals(strategy_id=strategy_id, symbols=cand_symbols)
 
-    # 每只股票取最高加权分 BUY 信号；SELL 信号按 (symbol, strategy_id) 精确隔离，严禁跨策略错杀！
+    # 每只股票取最高加权分 BUY 信号（隔离核心稳健策略与独立尾盘隔夜打板仓）；SELL 按 (symbol, strategy_id) 隔离
     best_buy_map: Dict[str, Any] = {}
     best_buy_weighted_score: Dict[str, float] = {}
+    overnight_buy_candidates: List[Any] = []
     sell_by_strat: Dict[tuple, Any] = {}
     for sig in all_signals:
+        if sig.strategy_id == "overnight_limit_gene":
+            if sig.action == "BUY" and not market_data.get_stock_meta(sig.symbol).get("board") == "ETF":
+                overnight_buy_candidates.append(sig)
+            continue
         w_info = strategy_weights.get(sig.strategy_id, {"weight": 1.0, "is_fused": False})
         if sig.action == "BUY":
             if strategy_id is None and w_info.get("is_fused"):
@@ -346,12 +351,15 @@ def run_daily_auto_session(
 
     state["positions"] = remaining_positions
 
-    # 2. 按智能情绪仓位上限 + 多策略共振评分买入新标的（闭市仅结算模式跳过买入）
+    # 2. 核心底盘买入（最多 3 只约 75% 仓位，为独立 25% 隔夜打板仓预留专属额度）
     held_symbols = {p["symbol"] for p in state["positions"]}
-    base_max_pos = int(cfg.get("max_positions", 4))
-    smart_max_pos = min(base_max_pos, int(sentiment.get("suggested_max_positions", base_max_pos)))
+    core_held_count = sum(1 for p in state["positions"] if p.get("strategy_id") != "overnight_limit_gene")
+    overnight_held_count = sum(1 for p in state["positions"] if p.get("strategy_id") == "overnight_limit_gene")
+
+    base_max_core = min(3, int(cfg.get("max_positions", 4)))
+    smart_max_core = min(base_max_core, int(sentiment.get("suggested_max_positions", base_max_core)))
     position_pct = float(cfg.get("position_pct", 0.24))
-    slots = 0 if settle_only else max(0, smart_max_pos - len(state["positions"]))
+    slots = 0 if settle_only else max(0, smart_max_core - core_held_count)
 
     # 估算当前总权益用于仓位分配
     est_mv = sum(
@@ -450,6 +458,103 @@ def run_daily_auto_session(
         actions_log.append(
             f"买入 {sig.name}({sig.symbol}) {qty}股 @¥{last_price:.2f}（费¥{fee:.2f}，{sig.strategy_name} 评分{sig.score}）"
         )
+        held_symbols.add(sig.symbol)
+
+    # 2.5 V4.0 方案A 独立 25% 尾盘隔夜打板仓（最多 1 只，仅在情绪主升/启动期且尾盘窗口触发，次日必清）
+    from datetime import timedelta, timezone
+
+    bj_now = datetime.now(timezone(timedelta(hours=8)))
+    bj_hm = bj_now.hour * 100 + bj_now.minute
+    in_tail_limit_window = (1330 <= bj_hm < 1500) or (not strict_live)
+    regime_allows_limit = (
+        sentiment.get("phase_id") in ("main_wave", "ignition")
+        and float(sentiment.get("prev_zt_premium_pct", 0.0)) >= -0.3
+    )
+
+    if (
+        (not settle_only)
+        and overnight_held_count == 0
+        and in_tail_limit_window
+        and regime_allows_limit
+        and (strategy_id is None or strategy_id == "overnight_limit_gene")
+    ):
+        ov_cands = sorted(
+            [s for s in overnight_buy_candidates if s.symbol not in held_symbols and s.symbol not in sold_today],
+            key=lambda x: -x.score,
+        )
+        for sig in ov_cands[:1]:
+            df_o, _ = market_data.get_daily_bars(sig.symbol, days=30)
+            last_o = df_o.iloc[-1]
+            prev_o = df_o.iloc[-2] if len(df_o) >= 2 else last_o
+            last_price = float(last_o["close"])
+            prev_close = float(prev_o["close"])
+            if is_limit_up(last_price, prev_close, sig.symbol):
+                continue
+
+            sl_o = round(last_price * 0.96, 2)
+            tp_o = round(last_price * 1.055, 2)
+            budget_o = min(cash * 0.985, est_equity * 0.25)
+            lots_o = int(budget_o // (last_price * LOT_SIZE))
+            qty_o = lots_o * LOT_SIZE
+            if qty_o < LOT_SIZE:
+                continue
+
+            amount_o = round(qty_o * last_price, 2)
+            fee_o = calc_trade_fee("BUY", amount_o)
+            total_cost_o = round(amount_o + fee_o, 2)
+            if cash < total_cost_o:
+                qty_o = max(0, qty_o - LOT_SIZE)
+                if qty_o < LOT_SIZE:
+                    continue
+                amount_o = round(qty_o * last_price, 2)
+                fee_o = calc_trade_fee("BUY", amount_o)
+                total_cost_o = round(amount_o + fee_o, 2)
+
+            cash = round(cash - total_cost_o, 2)
+            avg_cost_o = round(total_cost_o / qty_o, 4)
+            state["positions"].append(
+                {
+                    "symbol": sig.symbol,
+                    "name": sig.name,
+                    "total_qty": qty_o,
+                    "frozen_qty": qty_o,
+                    "available_qty": 0,
+                    "avg_cost": avg_cost_o,
+                    "last_price": round(last_price, 2),
+                    "highest_price": round(last_price, 2),
+                    "holding_days": 0,
+                    "risk_stage": "⚡次日必清打板仓",
+                    "market_value": amount_o,
+                    "unrealized_pnl": round(amount_o - total_cost_o, 2),
+                    "pnl_pct": round(((amount_o - total_cost_o) / total_cost_o) * 100.0, 2),
+                    "strategy_id": "overnight_limit_gene",
+                    "strategy_name": "尾盘涨停基因隔夜打板",
+                    "stop_loss": sl_o,
+                    "take_profit": tp_o,
+                    "buy_date": cur_date,
+                }
+            )
+            state["trades"].insert(
+                0,
+                {
+                    "trade_date": cur_date,
+                    "timestamp": now_ts,
+                    "symbol": sig.symbol,
+                    "name": sig.name,
+                    "side": "BUY",
+                    "quantity": qty_o,
+                    "price": round(last_price, 2),
+                    "amount": amount_o,
+                    "fee": fee_o,
+                    "realized_pnl": 0.0,
+                    "strategy_id": "overnight_limit_gene",
+                    "reason": f"[独立25%隔夜打板仓] {sig.reason}",
+                },
+            )
+            actions_log.append(
+                f"🔥 [独立打板仓] 买入 {sig.name}({sig.symbol}) {qty_o}股 @¥{last_price:.2f}（费¥{fee_o:.2f}，次日无论涨跌必清）"
+            )
+            held_symbols.add(sig.symbol)
 
     # 3. 刷新全部持仓最新市值与浮盈
     total_mv = 0.0

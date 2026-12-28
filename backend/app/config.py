@@ -7,8 +7,8 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DATA_DIR / "paper_trading.db"
 
 # 系统全局唯一版本与同步仓库标准常量（Single Source of Truth）
-APP_VERSION = "V3.5"
-APP_SEMVER = "3.5.0"
+APP_VERSION = "V4.0"
+APP_SEMVER = "4.0.0"
 GITHUB_REPO = "DantesMortti/a-share-quant"
 GITHUB_BRANCH = "main"
 
@@ -79,6 +79,19 @@ DEFAULT_WATCHLIST: List[Dict[str, str]] = [
     {"symbol": "159915", "name": "创业板ETF", "sector": "成长宽基ETF", "board": "ETF"},
     {"symbol": "515030", "name": "新能源车ETF", "sector": "新能源", "board": "ETF"},
     {"symbol": "159819", "name": "人工智能ETF", "sector": "人工智能", "board": "ETF"},
+    # V4.0 高弹性人气打板基因池（12只中小盘高换手人气龙头，专供尾盘隔夜打板仓与共振扫描）
+    {"symbol": "002156", "name": "通富微电", "sector": "半导体", "board": "主板"},
+    {"symbol": "300418", "name": "昆仑万维", "sector": "人工智能", "board": "创业板"},
+    {"symbol": "002261", "name": "拓维信息", "sector": "人工智能", "board": "主板"},
+    {"symbol": "300339", "name": "润和软件", "sector": "鸿蒙信创", "board": "创业板"},
+    {"symbol": "000066", "name": "中国长城", "sector": "信创算力", "board": "主板"},
+    {"symbol": "300476", "name": "胜宏科技", "sector": "AI算力", "board": "创业板"},
+    {"symbol": "002405", "name": "四维图新", "sector": "智能汽车", "board": "主板"},
+    {"symbol": "300058", "name": "蓝色光标", "sector": "AI应用", "board": "创业板"},
+    {"symbol": "603019", "name": "中科曙光", "sector": "AI算力", "board": "主板"},
+    {"symbol": "002384", "name": "东山精密", "sector": "消费电子", "board": "主板"},
+    {"symbol": "300624", "name": "万兴科技", "sector": "AI应用", "board": "创业板"},
+    {"symbol": "002555", "name": "三七互娱", "sector": "游戏传媒", "board": "主板"},
 ]
 
 SYMBOL_MAP: Dict[str, Dict[str, str]] = {item["symbol"]: item for item in DEFAULT_WATCHLIST}

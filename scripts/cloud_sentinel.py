@@ -305,15 +305,28 @@ def main() -> None:
 
         sell_reason = None
         if avail > 0 and not _is_limit_down(price, prev_c, sym):
-            if price <= cur_sl:
-                if risk_stage == "🚀追踪止盈中":
-                    sell_reason = f"[盘中冲高回落锁利] 自高点¥{highest:.2f}回撤破¥{cur_sl:.2f} ({cur_gain_pct * 100:+.2f}%)"
-                elif risk_stage == "🛡️已保本":
-                    sell_reason = f"[盘中保本离场] 回落破保本线¥{cur_sl:.2f} ({cur_gain_pct * 100:+.2f}%)"
-                else:
-                    sell_reason = f"[盘中急跌ATR止损] 实时价¥{price:.2f}跌破止损线¥{cur_sl:.2f} ({cur_gain_pct * 100:+.2f}%)"
-            elif day_pct <= -4.5 and cur_gain_pct < 0.02:
-                sell_reason = f"[盘中闪崩急杀保护] 日内急跌{day_pct:.2f}%触发紧急止损"
+            # V4.0 独立尾盘隔夜打板仓（T+1 次日日内必清仓专属规则）：
+            if pos.get("strategy_id") == "overnight_limit_gene":
+                if _is_limit_up(price, prev_c, sym):
+                    # 次日真的封死涨停！暂拿住吃封板溢价，不急卖
+                    pos["risk_stage"] = "🔥封涨停锁仓中"
+                    state_changed = True
+                elif peak_gain_pct >= 0.055 and price <= round(highest * (1.0 - 0.022), 2):
+                    sell_reason = f"[打板仓次日冲高锁利] 自高点¥{highest:.2f}回撤2.2%锁定大肉 ({cur_gain_pct * 100:+.2f}%)"
+                elif cur_gain_pct <= -0.040 or day_pct <= -4.0 or price <= cur_sl:
+                    sell_reason = f"[打板仓次日急跌止损] 实时价¥{price:.2f}触发止损 ({cur_gain_pct * 100:+.2f}%)"
+                elif hm >= 1440:
+                    sell_reason = f"[打板仓14:40次日必清] 未封板严格执行次日无论涨跌强制清仓 ({cur_gain_pct * 100:+.2f}%)"
+            else:
+                if price <= cur_sl:
+                    if risk_stage == "🚀追踪止盈中":
+                        sell_reason = f"[盘中冲高回落锁利] 自高点¥{highest:.2f}回撤破¥{cur_sl:.2f} ({cur_gain_pct * 100:+.2f}%)"
+                    elif risk_stage == "🛡️已保本":
+                        sell_reason = f"[盘中保本离场] 回落破保本线¥{cur_sl:.2f} ({cur_gain_pct * 100:+.2f}%)"
+                    else:
+                        sell_reason = f"[盘中急跌ATR止损] 实时价¥{price:.2f}跌破止损线¥{cur_sl:.2f} ({cur_gain_pct * 100:+.2f}%)"
+                elif day_pct <= -4.5 and cur_gain_pct < 0.02:
+                    sell_reason = f"[盘中闪崩急杀保护] 日内急跌{day_pct:.2f}%触发紧急止损"
 
         if sell_reason and avail > 0:
             amount = round(avail * price, 2)

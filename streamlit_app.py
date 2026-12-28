@@ -458,7 +458,8 @@ def main() -> None:
             f"- 过户费：`万{TRANSFER_FEE_RATE * 10000:.1f}` | 卖出印花税：**`0`**\n"
             f"- 仓位管理：`ATR风险平价`（单笔最大风险 ≤ 1.8%）\n"
             f"- 动态出场：`ATR止损` + `双轨止盈(+3.2%灵敏保本 / +6%波段奔跑)` + `4日横盘时间止损`\n"
-            f"- 标的矩阵：`36只主线龙头 + 6只核心行业ETF`（全自动0印花税套利）\n"
+            f"- 标的矩阵：`36主线龙头 + 6核心ETF + 12高弹性打板基因股`（共 {len(DEFAULT_WATCHLIST)} 只）\n"
+            f"- 方案A仓位：`75%稳健底盘(≤3只)` + `25%独立尾盘隔夜打板仓(1只，次日必清)`\n"
             f"- 云端定时：`GitHub Actions` 每个交易日 **10:30 / 14:35 / 15:15** + **盘中5分钟极速哨兵**"
         )
 
@@ -485,8 +486,8 @@ def main() -> None:
         f'<div>'
         f'<span class="badge-rule">初始资金 ¥{acc["initial_cash"]:,.0f}</span>'
         f'<span class="badge-rule">万0.854免5 · 0印花税</span>'
-        f'<span class="badge-hot">{len(strategies)}大精锐策略(含威科夫弹簧/缩量悬停/跳空反包) + 6核心ETF</span>'
-        f'<span class="badge-rule">双轨定制止盈 + 尾盘防骗炮哨兵</span>'
+        f'<span class="badge-hot">{len(strategies)}大策略(75%稳健底盘 + 25%独立尾盘隔夜打板仓)</span>'
+        f'<span class="badge-rule">54只全池(含12高弹性股+6ETF) · 打板次日必清</span>'
         f'<span class="badge-hot">📱 盘中预警 + 15:15战报自动推送</span>'
         f'<span class="badge-rule">最近结算: {acc.get("last_run_date") or "--"}</span>'
         f'</div>',
@@ -1006,6 +1007,7 @@ def main() -> None:
         if comp:
             fig_bt = go.Figure()
             colors = {
+                "overnight_limit_gene": "#ff2d55",
                 "wyckoff_spring": "#22d3ee",
                 "air_refuel": "#fb923c",
                 "gap_reversal": "#e879f9",
