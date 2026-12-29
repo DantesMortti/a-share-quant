@@ -67,6 +67,27 @@ def compute_indicators(df: pd.DataFrame) -> pd.DataFrame:
     span = (high - low).replace(0, np.nan)
     out["ibs"] = ((close - low) / span).fillna(0.5)
 
+    # V4.5 机构级微观结构 Alpha 因子（零未来函数）
+    open_p = out["open"].astype(float)
+    prev_close = close.shift(1)
+    # 1) 隔夜情绪 vs 日内主力吃货背离 (Smart Money Divergence)
+    overnight_ret = (open_p / prev_close - 1.0).fillna(0.0)
+    intraday_ret = (close / open_p - 1.0).fillna(0.0)
+    out["smart_money_div"] = (intraday_ret - overnight_ret).rolling(5, min_periods=3).sum() * 100.0
+
+    # 2) Amihud 无量轻盈控盘度 (单位成交额推涨幅度相对近20日均值比)
+    ret = close.pct_change().fillna(0.0)
+    amt_yi = out["amount"].astype(float).replace(0, np.nan) / 1e8
+    amihud = (ret.abs() / amt_yi).replace([np.inf, -np.inf], np.nan).fillna(0.0)
+    amihud_ma20 = amihud.rolling(20, min_periods=10).mean().replace(0, np.nan)
+    out["amihud_lightness"] = np.where(ret > 0.008, (amihud / amihud_ma20).fillna(1.0), 0.0)
+
+    # 3) 考夫曼趋势效率比 ER(10) 及前一日值
+    net_move = (close - close.shift(10)).abs()
+    sum_move = close.diff().abs().rolling(10, min_periods=5).sum().replace(0, np.nan)
+    out["kaufman_er"] = (net_move / sum_move).fillna(0.3)
+    out["kaufman_er_prev"] = out["kaufman_er"].shift(1).fillna(0.3)
+
     # ATR14
     prev_close = close.shift(1)
     tr = pd.concat(

@@ -45,17 +45,16 @@ def test_strategies_scan_and_backtest():
     assert len(res["equity_curve"]) == res["trading_days"]
 
     comp = compare_all_strategies(days=90, initial_cash=300_000.0)
-    assert len(comp["results"]) == 10
+    assert len(comp["results"]) == 9
     assert comp["best_strategy_id"] in {
+        "smart_money_div",
+        "amihud_lightness",
+        "kaufman_er_wake",
         "overnight_limit_gene",
         "wyckoff_spring",
         "air_refuel",
         "gap_reversal",
-        "vcp_breakout",
-        "volume_breakout",
-        "ma_pullback",
         "rsi_reversion",
-        "dragon_momentum",
         "boll_squeeze",
     }
 
@@ -106,16 +105,16 @@ def test_v25_meta_strategy_walk_forward_and_daily_review():
     from app.market_regime import regime_engine
     from app.meta_strategy import compute_adaptive_strategy_weights
 
-    # 1. 验证策略自适应权重与连亏熔断引擎 (10大策略)
+    # 1. 验证策略自适应权重与连亏熔断引擎 (9大非拥挤策略)
     weights = compute_adaptive_strategy_weights(lookback_days=60, slippage_pct=0.0015)
-    assert len(weights) == 10
+    assert len(weights) == 9
     for w in weights.values():
         assert 0.0 <= w["weight"] <= 1.5
         assert "status" in w
 
     # 2. 验证样本外 Walk-Forward 防过拟合体检
     wf = run_walk_forward_audit(days=120, slippage_pct=0.0015)
-    assert len(wf) == 10
+    assert len(wf) == 9
     assert all(r["grade"].startswith(("A", "B", "C")) for r in wf)
 
     # 3. 验证每日盘后 AI 复盘战报生成
@@ -222,7 +221,7 @@ def test_fastapi_endpoints():
     assert r_stocks.status_code == 200
     assert len(r_stocks.json()) >= 30
 
-    r_kline = client.get("/api/market/300059/kline?days=60&strategy_id=volume_breakout")
+    r_kline = client.get("/api/market/300059/kline?days=60&strategy_id=smart_money_div")
     assert r_kline.status_code == 200
     assert len(r_kline.json()["bars"]) == 60
 

@@ -486,7 +486,7 @@ def main() -> None:
         f'<div>'
         f'<span class="badge-rule">初始资金 ¥{acc["initial_cash"]:,.0f}</span>'
         f'<span class="badge-rule">万0.854免5 · 0印花税</span>'
-        f'<span class="badge-hot">{len(strategies)}大策略(75%稳健底盘 + 25%独立尾盘隔夜打板仓)</span>'
+        f'<span class="badge-hot">{len(strategies)}大非拥挤策略(主力吃货背离/Amihud控盘/考夫曼唤醒 + 25%打板仓)</span>'
         f'<span class="badge-rule">54只全池(含12高弹性股+6ETF) · 打板次日必清</span>'
         f'<span class="badge-hot">📱 盘中预警 + 15:15战报自动推送</span>'
         f'<span class="badge-rule">最近结算: {acc.get("last_run_date") or "--"}</span>'
@@ -1007,15 +1007,14 @@ def main() -> None:
         if comp:
             fig_bt = go.Figure()
             colors = {
+                "smart_money_div": "#ef4444",
+                "amihud_lightness": "#10b981",
+                "kaufman_er_wake": "#38bdf8",
                 "overnight_limit_gene": "#ff2d55",
                 "wyckoff_spring": "#22d3ee",
                 "air_refuel": "#fb923c",
                 "gap_reversal": "#e879f9",
-                "vcp_breakout": "#facc15",
-                "volume_breakout": "#ef4444",
-                "ma_pullback": "#38bdf8",
                 "rsi_reversion": "#f59e0b",
-                "dragon_momentum": "#ec4899",
                 "boll_squeeze": "#a855f7",
             }
             for r in comp["results"]:

@@ -5,29 +5,27 @@ from ..data_provider import market_data
 from ..market_regime import regime_engine
 from ..models import StrategyMeta, StrategySignal
 from .air_refuel import AirRefuelStrategy
+from .amihud_lightness import AmihudLightnessStrategy
 from .base import BaseStrategy
 from .boll_squeeze import BollSqueezeStrategy
-from .dragon_momentum import DragonMomentumStrategy
 from .gap_reversal import GapReversalStrategy
-from .ma_pullback import MAPullbackStrategy
+from .kaufman_er_wake import KaufmanERWakeStrategy
 from .overnight_limit_gene import OvernightLimitGeneStrategy
 from .rsi_reversion import RSIReversionStrategy
-from .vcp_breakout import VCPBreakoutStrategy
-from .volume_breakout import VolumeBreakoutStrategy
+from .smart_money_div import SmartMoneyDivStrategy
 from .wyckoff_spring import WyckoffSpringStrategy
 
-# V4.0 10 大策略矩阵（9 大核心稳健/趋势策略 + 1 套独立 25% 仓位尾盘隔夜打板策略）
+# V4.5 非拥挤精锐 9 大策略矩阵（淘汰4个在真实A股长期胜率<20%的传统拥挤指标，全面晋级机构微观结构Alpha）
 STRATEGIES: Dict[str, BaseStrategy] = {
-    "overnight_limit_gene": OvernightLimitGeneStrategy(),
+    "smart_money_div": SmartMoneyDivStrategy(),
+    "amihud_lightness": AmihudLightnessStrategy(),
+    "kaufman_er_wake": KaufmanERWakeStrategy(),
+    "rsi_reversion": RSIReversionStrategy(),
     "wyckoff_spring": WyckoffSpringStrategy(),
     "air_refuel": AirRefuelStrategy(),
     "gap_reversal": GapReversalStrategy(),
-    "rsi_reversion": RSIReversionStrategy(),
-    "vcp_breakout": VCPBreakoutStrategy(),
-    "volume_breakout": VolumeBreakoutStrategy(),
-    "dragon_momentum": DragonMomentumStrategy(),
-    "ma_pullback": MAPullbackStrategy(),
     "boll_squeeze": BollSqueezeStrategy(),
+    "overnight_limit_gene": OvernightLimitGeneStrategy(),
 }
 
 

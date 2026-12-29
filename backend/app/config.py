@@ -7,8 +7,8 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DATA_DIR / "paper_trading.db"
 
 # 系统全局唯一版本与同步仓库标准常量（Single Source of Truth）
-APP_VERSION = "V4.0"
-APP_SEMVER = "4.0.0"
+APP_VERSION = "V4.5"
+APP_SEMVER = "4.5.0"
 GITHUB_REPO = "DantesMortti/a-share-quant"
 GITHUB_BRANCH = "main"
 
