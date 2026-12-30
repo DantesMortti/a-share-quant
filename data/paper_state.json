@@ -14,14 +14,14 @@
   },
   "account": {
     "initial_cash": 300000.0,
-    "cash": 155230.16,
-    "market_value": 141088.0,
-    "total_equity": 296318.16,
-    "total_pnl": -3681.84,
-    "total_return_pct": -1.23,
-    "position_ratio_pct": 47.6,
+    "cash": 85032.46,
+    "market_value": 212073.0,
+    "total_equity": 297105.46,
+    "total_pnl": -2894.54,
+    "total_return_pct": -0.96,
+    "position_ratio_pct": 71.4,
     "last_run_date": "2026-12-30",
-    "updated_at": "2026-12-30 11:30:24",
+    "updated_at": "2026-12-30 14:00:31",
     "data_mode": "tencent_realtime",
     "scanned_count": 54
   },
@@ -33,19 +33,19 @@
       "frozen_qty": 0,
       "available_qty": 1600,
       "avg_cost": 43.9242,
-      "last_price": 45.14,
+      "last_price": 45.3,
       "highest_price": 45.33,
       "holding_days": 5,
       "risk_stage": "🛡️已保本",
-      "market_value": 72224.0,
-      "unrealized_pnl": 1945.28,
-      "pnl_pct": 2.77,
+      "market_value": 72480.0,
+      "unrealized_pnl": 2201.28,
+      "pnl_pct": 3.13,
       "strategy_id": "boll_squeeze",
       "strategy_name": "布林缩口变盘突破",
       "stop_loss": 44.28,
       "take_profit": 49.63,
       "buy_date": "2026-12-23",
-      "day_pct": 0.87
+      "day_pct": 1.23
     },
     {
       "symbol": "588000",
@@ -54,22 +54,57 @@
       "frozen_qty": 0,
       "available_qty": 53800,
       "avg_cost": 1.3201,
-      "last_price": 1.28,
+      "last_price": 1.29,
       "highest_price": 1.32,
       "holding_days": 3,
       "risk_stage": "正常风控",
-      "market_value": 68864.0,
-      "unrealized_pnl": -2157.38,
-      "pnl_pct": -3.04,
+      "market_value": 69402.0,
+      "unrealized_pnl": -1619.38,
+      "pnl_pct": -2.28,
       "strategy_id": "rsi_reversion",
       "strategy_name": "RSI超跌均值回归",
       "stop_loss": 1.23,
       "take_profit": 1.44,
       "buy_date": "2026-12-25",
-      "day_pct": -1.01
+      "day_pct": 0.31
+    },
+    {
+      "symbol": "002594",
+      "name": "比亚迪",
+      "total_qty": 900,
+      "frozen_qty": 900,
+      "available_qty": 0,
+      "avg_cost": 77.9974,
+      "last_price": 77.99,
+      "highest_price": 77.99,
+      "holding_days": 0,
+      "risk_stage": "正常风控",
+      "market_value": 70191.0,
+      "unrealized_pnl": -6.66,
+      "pnl_pct": -0.01,
+      "strategy_id": "cloud_sentinel_surge",
+      "strategy_name": "盘中放量急拉",
+      "stop_loss": 74.48,
+      "take_profit": 87.35,
+      "buy_date": "2026-12-30",
+      "day_pct": 5.38
     }
   ],
   "trades": [
+    {
+      "trade_date": "2026-12-30",
+      "timestamp": "2026-12-30 14:00:31",
+      "symbol": "002594",
+      "name": "比亚迪",
+      "side": "BUY",
+      "quantity": 900,
+      "price": 77.99,
+      "amount": 70191.0,
+      "fee": 6.7,
+      "realized_pnl": 0.0,
+      "strategy_id": "cloud_sentinel_surge",
+      "reason": "[云端哨兵放量急拉] 涨幅+5.38%，量比4.24，贴近分时高点"
+    },
     {
       "trade_date": "2026-12-30",
       "timestamp": "2026-12-30 11:30:24",
@@ -482,6 +517,17 @@
     }
   ],
   "run_logs": [
+    {
+      "date": "2026-12-30",
+      "timestamp": "2026-12-30 14:00:31",
+      "data_mode": "tencent_realtime",
+      "scanned_stocks": 54,
+      "actions": [
+        "⚡ 买入 比亚迪(002594) 900股 @¥77.99（费¥6.70，[云端哨兵放量急拉] 涨幅+5.38%，量比4.24，贴近分时高点）"
+      ],
+      "total_equity": 297105.46,
+      "return_pct": -0.96
+    },
     {
       "date": "2026-12-30",
       "timestamp": "2026-12-30 11:30:24",
