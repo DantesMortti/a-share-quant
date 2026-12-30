@@ -37,25 +37,22 @@ def test_strategies_scan_and_backtest():
     from app.strategies.registry import compute_rps_rankings
 
     signals = scan_signals()
-    assert len(signals) >= 300  # 42只标的(36龙头+6ETF) x 9个精锐短线策略
+    assert len(signals) >= 300  # 54只标的(36龙头+6ETF+12高弹性) x 6个V5.0逆向精锐策略
 
-    res = run_backtest("wyckoff_spring", days=90, initial_cash=300_000.0)
-    assert res["strategy_id"] == "wyckoff_spring"
+    res = run_backtest("beta_mispricing", days=90, initial_cash=300_000.0)
+    assert res["strategy_id"] == "beta_mispricing"
     assert res["trading_days"] > 30
     assert len(res["equity_curve"]) == res["trading_days"]
 
     comp = compare_all_strategies(days=90, initial_cash=300_000.0)
-    assert len(comp["results"]) == 9
+    assert len(comp["results"]) == 6
     assert comp["best_strategy_id"] in {
-        "smart_money_div",
-        "amihud_lightness",
-        "kaufman_er_wake",
-        "overnight_limit_gene",
-        "wyckoff_spring",
-        "air_refuel",
-        "gap_reversal",
+        "beta_mispricing",
+        "pillar_origin_dip",
+        "quant_dump_exhaust",
         "rsi_reversion",
-        "boll_squeeze",
+        "wyckoff_spring",
+        "overnight_limit_gene",
     }
 
     # 验证全市场情绪周期与主线板块引擎
@@ -91,6 +88,12 @@ def test_strategies_scan_and_backtest():
     reason_ov, _ = evaluate_master_exit(pos_ov, close=100.8, ma5=100.0)
     assert reason_ov is not None and "次日必清" in reason_ov
 
+    # V5.0 原创机制4：逆向拥挤信号高胜率派发止盈
+    pos_rev = {"avg_cost": 100.0, "highest_price": 103.5, "holding_days": 1, "stop_loss": 95.0, "strategy_id": "beta_mispricing"}
+    reason_rev, upd_rev = evaluate_master_exit(pos_rev, close=103.5, ma5=98.0, rsi6=78.0, bias5=5.6, vol_ratio=1.9)
+    assert reason_rev is not None and "逆向派发" in reason_rev
+    assert upd_rev["risk_stage"] == "🎯逆向派发止盈"
+
     # 验证盘中快照与分时走势接口
     snap = market_data.get_intraday_quotes(["300059", "601318"])
     assert len(snap["quotes"]) == 2
@@ -105,16 +108,16 @@ def test_v25_meta_strategy_walk_forward_and_daily_review():
     from app.market_regime import regime_engine
     from app.meta_strategy import compute_adaptive_strategy_weights
 
-    # 1. 验证策略自适应权重与连亏熔断引擎 (9大非拥挤策略)
+    # 1. 验证策略自适应权重与连亏熔断引擎 (V5.0 6大逆向精锐策略)
     weights = compute_adaptive_strategy_weights(lookback_days=60, slippage_pct=0.0015)
-    assert len(weights) == 9
+    assert len(weights) == 6
     for w in weights.values():
         assert 0.0 <= w["weight"] <= 1.5
         assert "status" in w
 
     # 2. 验证样本外 Walk-Forward 防过拟合体检
     wf = run_walk_forward_audit(days=120, slippage_pct=0.0015)
-    assert len(wf) == 9
+    assert len(wf) == 6
     assert all(r["grade"].startswith(("A", "B", "C")) for r in wf)
 
     # 3. 验证每日盘后 AI 复盘战报生成
@@ -221,7 +224,7 @@ def test_fastapi_endpoints():
     assert r_stocks.status_code == 200
     assert len(r_stocks.json()) >= 30
 
-    r_kline = client.get("/api/market/300059/kline?days=60&strategy_id=smart_money_div")
+    r_kline = client.get("/api/market/300059/kline?days=60&strategy_id=beta_mispricing")
     assert r_kline.status_code == 200
     assert len(r_kline.json()["bars"]) == 60
 

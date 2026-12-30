@@ -88,6 +88,11 @@ def compute_indicators(df: pd.DataFrame) -> pd.DataFrame:
     out["kaufman_er"] = (net_move / sum_move).fillna(0.3)
     out["kaufman_er_prev"] = out["kaufman_er"].shift(1).fillna(0.3)
 
+    # V5.0 现代A股反共识因子：5日负乖离率 Bias5、昨日成交量与昨日Bias5
+    out["bias5"] = ((close / out["ma5"].replace(0, np.nan) - 1.0) * 100.0).fillna(0.0)
+    out["bias5_prev"] = out["bias5"].shift(1).fillna(0.0)
+    out["vol_prev"] = vol.shift(1).fillna(vol)
+
     # ATR14
     prev_close = close.shift(1)
     tr = pd.concat(

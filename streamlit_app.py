@@ -456,11 +456,11 @@ def main() -> None:
             f"- 初始资金：`¥{INITIAL_CASH:,.0f}`\n"
             f"- 佣金率：`万{COMMISSION_RATE * 10000:.3f}`（**免5**，最低 `¥{MIN_COMMISSION:.0f}`）\n"
             f"- 过户费：`万{TRANSFER_FEE_RATE * 10000:.1f}` | 卖出印花税：**`0`**\n"
-            f"- 仓位管理：`ATR风险平价`（单笔最大风险 ≤ 1.8%）\n"
-            f"- 动态出场：`ATR止损` + `双轨止盈(+3.2%灵敏保本 / +6%波段奔跑)` + `4日横盘时间止损`\n"
+            f"- 仓位管理：`ATR风险平价` + `左侧双段阶梯建仓(12%首仓 + 回调缩量补12%二仓)`\n"
+            f"- 五维出场：`ATR止损` + `灵敏追踪止盈(+3.2%保本/+5.2%回撤2.2%)` + `逆向拥挤派发止盈` + `4日横盘时间止损`\n"
             f"- 标的矩阵：`36主线龙头 + 6核心ETF + 12高弹性打板基因股`（共 {len(DEFAULT_WATCHLIST)} 只）\n"
-            f"- 方案A仓位：`75%稳健底盘(≤3只)` + `25%独立尾盘隔夜打板仓(1只，次日必清)`\n"
-            f"- 云端定时：`GitHub Actions` 每个交易日 **10:30 / 14:35 / 15:15** + **盘中5分钟极速哨兵**"
+            f"- 方案A仓位：`75%逆向稳健底盘(≤3只)` + `25%独立尾盘隔夜打板仓(1只，次日必清)`\n"
+            f"- 云端定时：`GitHub Actions` 每个交易日 **10:30 / 14:35 / 15:15(仅结算)** + **盘中5分钟零依赖风控哨兵**"
         )
 
     state = _init_and_auto_check(auto_post_close=auto_post_close)
@@ -486,8 +486,8 @@ def main() -> None:
         f'<div>'
         f'<span class="badge-rule">初始资金 ¥{acc["initial_cash"]:,.0f}</span>'
         f'<span class="badge-rule">万0.854免5 · 0印花税</span>'
-        f'<span class="badge-hot">{len(strategies)}大非拥挤策略(主力吃货背离/Amihud控盘/考夫曼唤醒 + 25%打板仓)</span>'
-        f'<span class="badge-rule">54只全池(含12高弹性股+6ETF) · 打板次日必清</span>'
+        f'<span class="badge-hot">{len(strategies)}大逆向微结构策略(贝塔错杀/主力成本底/砸盘衰竭 + 25%打板仓)</span>'
+        f'<span class="badge-rule">{len(DEFAULT_WATCHLIST)}只全池(36龙头+6ETF+12高弹性) · 左侧双段建仓 · 逆向派发止盈</span>'
         f'<span class="badge-hot">📱 盘中预警 + 15:15战报自动推送</span>'
         f'<span class="badge-rule">最近结算: {acc.get("last_run_date") or "--"}</span>'
         f'</div>',
@@ -704,6 +704,7 @@ def main() -> None:
                             "代码": p["symbol"],
                             "名称": p["name"],
                             "持仓/可卖": f"{p['total_qty']} / {p['available_qty']}",
+                            "建仓阶段": f"{p.get('scale_stage', 2)}/2仓",
                             "持有天数": f"{p.get('holding_days', 0)}天",
                             "成本": round(float(p["avg_cost"]), 2),
                             "最新价": p["last_price"],
@@ -755,7 +756,7 @@ def main() -> None:
 
     # ==================== Tab 3: 策略自适应进化 & 每日盘后 AI 复盘战报 ====================
     with tab_evolve:
-        st.subheader("🧬 7 大短线策略自适应权重 & 连亏熔断监控台")
+        st.subheader(f"🧬 {len(strategies)} 大短线策略自适应权重 & 连亏熔断监控台")
         st.caption(
             "系统每日自动根据各策略近 65 日真实滑点滚动表现与模拟盘连亏情况，动态分配权重（强势加权最高 1.45x，连亏≥3笔且走弱自动熔断休眠 0.0x）。"
         )
@@ -828,13 +829,13 @@ def main() -> None:
         else:
             st.info("暂无复盘战报，请点击左侧“▶ 立即跑今日”生成首份 AI 复盘战报。")
 
-    # ==================== Tab 4: 7策略共振 + RPS + 主线板块选股台 ====================
+    # ==================== Tab 4: 策略共振 + RPS + 主线板块选股台 ====================
     with tab_signals:
         sh1, sh2 = st.columns([3, 1])
         with sh1:
             st.subheader(f"🔥 {APP_VERSION} 智能大师选股雷达（{len(strategies)}策略共振 + 欧奈尔RPS + 主线板块）")
         with sh2:
-            if st.button("🔄 实时重扫36只全池", use_container_width=True):
+            if st.button(f"🔄 实时重扫{len(DEFAULT_WATCHLIST)}只全池", use_container_width=True):
                 st.cache_data.clear()
                 st.session_state["force_live_scan"] = True
                 st.rerun()
@@ -862,7 +863,7 @@ def main() -> None:
             st.info("当前观察池暂无触发 BUY 的标的，可等待下一个交易日或切换策略查看。")
 
         st.markdown("---")
-        st.subheader("内置 7 大 A 股短线量化策略说明书")
+        st.subheader(f"内置 {len(strategies)} 大 A 股短线量化策略说明书")
         for row_idx in range(0, len(strategies), 3):
             cols = st.columns(3)
             for j, s in enumerate(strategies[row_idx : row_idx + 3]):
@@ -940,7 +941,7 @@ def main() -> None:
 
         kline_explorer_fragment()
 
-    # ==================== Tab 6: 7策略历史回测 & Walk-Forward 防过拟合体检 ====================
+    # ==================== Tab 6: 多策略历史回测 & Walk-Forward 防过拟合体检 ====================
     with tab_backtest:
         b1, b2, b3, b4, b5, b6 = st.columns(6)
         bt_days = b1.selectbox("回测交易日数", [90, 150, 180, 250], index=2)
@@ -952,8 +953,8 @@ def main() -> None:
 
         btn_c1, btn_c2 = st.columns(2)
         with btn_c1:
-            if st.button("🚀 运行 7 策略真实滑点回测对比", type="primary", use_container_width=True):
-                with st.spinner("正在执行 7 大短线策略大师级风控 + 真实滑点回测..."):
+            if st.button(f"🚀 运行 {len(strategies)} 策略真实滑点回测对比", type="primary", use_container_width=True):
+                with st.spinner(f"正在执行 {len(strategies)} 大逆向短线策略五维风控 + 真实滑点回测..."):
                     comp = cached_compare_backtest(
                         int(bt_days),
                         float(bt_cash),
@@ -1007,15 +1008,12 @@ def main() -> None:
         if comp:
             fig_bt = go.Figure()
             colors = {
-                "smart_money_div": "#ef4444",
-                "amihud_lightness": "#10b981",
-                "kaufman_er_wake": "#38bdf8",
-                "overnight_limit_gene": "#ff2d55",
-                "wyckoff_spring": "#22d3ee",
-                "air_refuel": "#fb923c",
-                "gap_reversal": "#e879f9",
+                "beta_mispricing": "#ef4444",
+                "pillar_origin_dip": "#10b981",
+                "quant_dump_exhaust": "#38bdf8",
                 "rsi_reversion": "#f59e0b",
-                "boll_squeeze": "#a855f7",
+                "wyckoff_spring": "#22d3ee",
+                "overnight_limit_gene": "#ff2d55",
             }
             for r in comp["results"]:
                 ec = pd.DataFrame(r["equity_curve"])
@@ -1039,7 +1037,7 @@ def main() -> None:
                 )
             )
             fig_bt.update_layout(
-                title=f"7大短线策略累计收益率横向PK (含双边滑点 {comp.get('slippage_pct', 0.15)}%)",
+                title=f"{len(strategies)}大逆向短线策略累计收益率横向PK (含双边滑点 {comp.get('slippage_pct', 0.15)}%)",
                 template="plotly_dark",
                 paper_bgcolor="#111827",
                 plot_bgcolor="#111827",
@@ -1068,11 +1066,11 @@ def main() -> None:
                 )
             st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
         elif not wf_data:
-            st.info("点击上方按钮运行 7 策略真实滑点回测对比，或执行样本外 Walk-Forward 防过拟合体检。")
+            st.info(f"点击上方按钮运行 {len(strategies)} 策略真实滑点回测对比，或执行样本外 Walk-Forward 防过拟合体检。")
 
-    # ==================== Tab 7: V3.0 手机端全渠道实时推送中心 ====================
+    # ==================== Tab 7: 手机端全渠道实时推送中心 ====================
     with tab_notify:
-        st.subheader("📱 V3.0 手机端全渠道实时推送中心")
+        st.subheader(f"📱 {APP_VERSION} 手机端全渠道实时推送中心")
         st.caption(
             "支持 **Server酱(个人微信) / 企业微信 / 飞书 / 钉钉 / Telegram** 五大免费渠道。"
             "配置到 GitHub Secrets 后，每个交易日 **10:30（早盘预警）/ 14:35（尾盘调仓）/ 15:15（盘后AI复盘战报）** 自动发到你手机！"
@@ -1133,7 +1131,7 @@ def main() -> None:
                         st.error("请先在上方填写至少一个推送密钥/Webhook！")
                     else:
                         reviews = state.get("daily_reviews", [])
-                        body = reviews[0]["markdown"] if reviews else "暂无复盘战报，这是一条来自 V3.0 的连通性测试消息。"
+                        body = reviews[0]["markdown"] if reviews else f"暂无复盘战报，这是一条来自 {APP_VERSION} 的连通性测试消息。"
                         title = f"📈 A股短线盘后复盘 | {acc.get('last_run_date', '')} ({acc.get('total_return_pct', 0):+.2f}%)"
                         res = nm.send_markdown(title, body)
                         if res["success_count"] > 0:

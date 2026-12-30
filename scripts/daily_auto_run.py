@@ -1,5 +1,5 @@
 """
-每日全盘自动模拟盘执行入口（V3.0：支持盘中预警推送 + 15:15 盘后 AI 复盘战报自动推送）。
+每日全盘自动模拟盘执行入口（V5.0：6大逆向微结构策略 + 左侧双段建仓 + 逆向派发止盈 + 15:00闭市仅结算锁 + 手机推送）。
 用法：
     python scripts/daily_auto_run.py --notify
     python scripts/daily_auto_run.py --sim-only --advance-day --notify
@@ -28,11 +28,11 @@ def _detect_session_mode() -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="A股短线量化每日全盘自动模拟盘脚本 (V3.0)")
+    parser = argparse.ArgumentParser(description="A股短线量化每日全盘自动模拟盘脚本 (V5.0)")
     parser.add_argument("--sim-only", action="store_true", help="强制使用本地仿真行情引擎")
     parser.add_argument("--no-full-market", action="store_true", help="仅扫描默认观察池，不拉取全市场快照")
     parser.add_argument("--advance-day", action="store_true", help="若当日已运行，则推进下一模拟交易日")
-    parser.add_argument("--strategy", type=str, default=None, help="指定单一策略ID（留空为7策略自适应融合）")
+    parser.add_argument("--strategy", type=str, default=None, help="指定单一策略ID（留空为6策略逆向自适应融合）")
     parser.add_argument("--notify", action="store_true", help="运行完成后自动推送战报/预警到已配置的手机渠道")
     parser.add_argument(
         "--session",

@@ -134,7 +134,17 @@ def run_backtest(
                 continue
 
             ma5 = float(row.get("ma5", close))
-            sell_reason, risk_updates = evaluate_master_exit(pos, close=close, ma5=ma5)
+            rsi6 = float(row.get("rsi6", 50.0))
+            bias5 = float(row.get("bias5", 0.0))
+            vol_ratio = float(row.get("vol_ratio", 1.0))
+            sell_reason, risk_updates = evaluate_master_exit(
+                pos,
+                close=close,
+                ma5=ma5,
+                rsi6=rsi6,
+                bias5=bias5,
+                vol_ratio=vol_ratio,
+            )
             pos.update(risk_updates)
 
             if not sell_reason:

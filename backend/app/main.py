@@ -21,7 +21,7 @@ from .strategies.registry import get_strategy, list_strategies, scan_signals
 app = FastAPI(
     title="A股短线大师量化交易与模拟盘系统",
     version=APP_SEMVER,
-    description="支持7大短线策略共振、养家情绪周期、ATR/移动止盈/时间止损、万0.854免5(0印花税)与实时模拟盘推演。",
+    description="支持V5.0 6大逆向微结构短线策略共振、左侧双段阶梯建仓、逆向拥挤派发止盈、养家情绪周期、ATR/移动止盈/时间止损、万0.854免5(0印花税)与实时模拟盘推演。",
 )
 
 app.add_middleware(

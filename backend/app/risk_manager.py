@@ -59,17 +59,21 @@ def evaluate_master_exit(
     close: float,
     ma5: float,
     time_stop_days: int = 4,
+    rsi6: float = 50.0,
+    bias5: float = 0.0,
+    vol_ratio: float = 1.0,
 ) -> Tuple[Optional[str], Dict[str, Any]]:
     """
-    V3.5 大师级双轨定制四维动态出场引擎（直接更新 pos 的 highest_price / stop_loss / risk_stage）：
-    1. 灵敏锁利轨（威科夫弹簧 / 跳空反包 / RSI超跌 / VCP / 量价突破 / 布林缩口）：
+    V5.0 逆向微结构五维动态出场引擎（直接更新 pos 的 highest_price / stop_loss / risk_stage）：
+    1. 灵敏锁利轨（贝塔错杀 / 大阳起涨底 / 量化砸盘衰竭 / RSI超跌 / 威科夫弹簧）：
        - 浮盈 >= +3.2%：立即上移止损至 +0.8% 净利保本线（覆盖双边滑点）
        - 浮盈 >= +5.2%：启动最高价回撤 2.2% 紧凑移动止盈，专治白马股涨 5% 又坐过山车！
-    2. 波段奔跑轨（大阳缩量悬停 / 龙头强势二波 / 均线动量回踩）：
+    2. 波段奔跑轨（历史波段持仓兼容）：
        - 浮盈 >= +6.0%：上移止损至 +0.5% 保本线
-       - 浮盈 >= +10.0%：启动最高价回撤 3.5% 移动追踪止盈，吃满二波主升浪！
+       - 浮盈 >= +10.0%：启动最高价回撤 3.5% 移动追踪止盈
     3. ATR 动态止损：跌破当前有效止损线立即截断亏损
-    4. 时间止损：持有满 4 个交易日仍在 [-1.5%, +1.5%] 横盘滞涨，果断换股释放资金
+    4. 【V5.0 原创】逆向拥挤派发止盈：浮盈 >= +2.2% 且 5日乖离 >= +4.5% / RSI6 >= 74 / 量比 >= 1.5x 时，趁追涨盘扎堆直接派发锁利！
+    5. 时间止损：持有满 4 个交易日仍在 [-1.5%, +1.5%] 横盘滞涨，果断换股释放资金
     """
     avg_cost = float(pos["avg_cost"])
     highest = max(float(pos.get("highest_price", avg_cost)), close)
@@ -132,6 +136,15 @@ def evaluate_master_exit(
             )
         return (
             f"[ATR动态止损] 跌破止损线¥{updated_sl:.2f} (收益{cur_gain_pct * 100:+.2f}%)",
+            updates,
+        )
+
+    # V5.0 原创机制4 · 逆向拥挤派发止盈：
+    # A股急拉偏离MA5>=4.5%、RSI6>=74且放量>=1.5倍时，散户与追涨量化扎堆接盘 -> 直接趁放量把筹码派发给追高盘！
+    if cur_gain_pct >= 0.022 and bias5 >= 4.5 and rsi6 >= 74.0 and vol_ratio >= 1.5:
+        updates["risk_stage"] = "🎯逆向派发止盈"
+        return (
+            f"[逆向派发给追高盘] 5日乖离+{bias5:.1f}%/RSI6={rsi6:.0f}/量比{vol_ratio:.1f}x，趁情绪过热锁定利润({cur_gain_pct * 100:+.2f}%)",
             updates,
         )
 

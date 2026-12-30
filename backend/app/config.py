@@ -7,8 +7,8 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DATA_DIR / "paper_trading.db"
 
 # 系统全局唯一版本与同步仓库标准常量（Single Source of Truth）
-APP_VERSION = "V4.5"
-APP_SEMVER = "4.5.0"
+APP_VERSION = "V5.0"
+APP_SEMVER = "5.0.0"
 GITHUB_REPO = "DantesMortti/a-share-quant"
 GITHUB_BRANCH = "main"
 
@@ -25,7 +25,7 @@ MAX_POSITION_PCT = 0.25           # 单只股票最大仓位 25%
 DEFAULT_STOP_LOSS_PCT = 0.05      # 默认固定止损 -5%
 DEFAULT_TAKE_PROFIT_PCT = 0.12    # 默认固定止盈 +12%
 
-# 默认A股全主线短线活跃龙头池（36只，覆盖A股核心高流动性主线题材，海内外均可通过腾讯财经极速拉取）
+# 默认A股全主线短线活跃池（共 54 只：36只主线龙头 + 6只核心行业ETF + 12只高弹性打板基因股，海内外均可通过腾讯财经极速拉取）
 DEFAULT_WATCHLIST: List[Dict[str, str]] = [
     # 互联网金融 & 券商（情绪风向标）
     {"symbol": "300059", "name": "东方财富", "sector": "互联网金融", "board": "创业板"},

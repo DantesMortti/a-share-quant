@@ -1,13 +1,13 @@
 """
-A股短线量化 · 云端极速盘中高频盯盘哨兵 (Zero-Dependency Cloud Sentinel V3.0)
+A股短线量化 · 云端极速盘中高频风控哨兵 (Zero-Dependency Cloud Sentinel V5.0)
 专供 GitHub Actions + cron-job.org（盘中每 5 分钟）触发：
 - 100% Python 标准库（无需 pip install 任何第三方包，GitHub Actions 启动即跑，全程 < 10 秒！）
 - 双源真实实时盘口（腾讯财经 qt.gtimg.cn 主源 -> 新浪财经 hq.sinajs.cn 备源），严禁仿真假价下单
-- 专治急涨急跌：
+- V5.0 专职盘中风控（彻底杜绝盘中盲目追高阳线被量化收割，所有开仓统一由日线微结构6策略执行）：
   1) 急跌闪崩硬止损：可卖持仓跌破 ATR 止损线，或日内急跌 <= -4.5% 立即市价止损
-  2) 冲高回落锁利：浮盈 >= +6% 自动上移保本线；浮盈 >= +10% 或日内冲高 >= +6.5% 后回撤 >= 2.8% 立即止盈
-  3) 主线龙头放量急拉突击：36 只主线龙头盘中涨幅 +3.2%~+6.8% + 量比 >= 1.8 + 强贴分时高点 -> ATR 风险平价建仓
-  4) 当日止损股自动进入当日冷却名单，绝不反复追涨杀跌
+  2) 冲高回落锁利：灵敏锁利轨浮盈 >= +3.2% 保本 / >= +5.2% 回撤 2.2% 追踪止盈
+  3) 【V5.0 原创】盘中逆向派发止盈：持仓日内放量急拉 >= +5.5% 且量比 >= 1.6x 且浮盈 >= +2.5% -> 趁追涨盘扎堆直接派发锁利
+  4) 隔夜打板仓次日必清：封涨停暂锁仓，冲高回落 2.2% 锁利，14:40 未封板强制清仓
 - 成交后写回 data/paper_state.json（由 Actions 自动 push 同步 Streamlit）并立即推送手机通知
 """
 import argparse
@@ -327,6 +327,12 @@ def main() -> None:
                         sell_reason = f"[盘中急跌ATR止损] 实时价¥{price:.2f}跌破止损线¥{cur_sl:.2f} ({cur_gain_pct * 100:+.2f}%)"
                 elif day_pct <= -4.5 and cur_gain_pct < 0.02:
                     sell_reason = f"[盘中闪崩急杀保护] 日内急跌{day_pct:.2f}%触发紧急止损"
+                elif cur_gain_pct >= 0.025 and day_pct >= 5.5 and float(q.get("vol_ratio", 1.0)) >= 1.6:
+                    pos["risk_stage"] = "🎯盘中逆向派发"
+                    sell_reason = (
+                        f"[盘中逆向派发给追高盘] 日内放量急拉+{day_pct:.2f}%/量比{float(q.get('vol_ratio', 1.0)):.1f}x，"
+                        f"趁情绪过热锁定利润({cur_gain_pct * 100:+.2f}%)"
+                    )
 
         if sell_reason and avail > 0:
             amount = round(avail * price, 2)
@@ -366,100 +372,10 @@ def main() -> None:
 
     state["positions"] = remaining_positions
 
-    # ==================== 2. 尾盘趋势确认窗口放量急拉突击（彻底封死 09:40 早盘骗炮陷阱！） ====================
-    # 上午与午后早段专职做急跌止损 + 冲高回落锁利；仅 14:00~14:52 尾盘且情绪健康、未超建议仓位上限时允许开仓
-    sentiment = state.get("sentiment", {})
-    phase_id = sentiment.get("phase_id", "ignition")
-    sentiment_max_pos = int(sentiment.get("suggested_max_positions", cfg.get("max_positions", 4)))
-    max_pos = min(int(cfg.get("max_positions", 4)), sentiment_max_pos)
-    held_syms = {p["symbol"] for p in state["positions"]}
-    in_tail_buy_window = (1400 <= hm <= 1452) and (phase_id in ("main_wave", "ignition"))
-    if (not args.no_buy) and (in_tail_buy_window or args.force) and len(state["positions"]) < max_pos:
-        surge_candidates = []
-        for q in snap["quotes"]:
-            sym = q["symbol"]
-            if sym in held_syms or sym in cooldown_syms:
-                continue
-            price = float(q["price"])
-            prev_c = float(q["prev_close"])
-            high_p = float(q["high"])
-            pct = float(q["pct_change"])
-            vol_r = float(q["vol_ratio"])
-            if price <= 0 or _is_limit_up(price, prev_c, sym):
-                continue
-            near_high = high_p > 0 and (high_p - price) / high_p <= 0.012
-            if 3.2 <= pct <= 6.8 and vol_r >= 1.8 and near_high:
-                surge_candidates.append((vol_r * 10 + pct * 5, q))
-
-        surge_candidates.sort(key=lambda x: -x[0])
-        slots = max_pos - len(state["positions"])
-        est_mv = sum(int(p["total_qty"]) * float(p["last_price"]) for p in state["positions"])
-        est_equity = cash + est_mv
-
-        for _, q in surge_candidates[:slots]:
-            sym = q["symbol"]
-            price = float(q["price"])
-            sl = round(price * 0.955, 2)
-            qty = _calc_risk_qty(
-                total_equity=est_equity,
-                available_cash=cash,
-                entry_price=price,
-                stop_loss=sl,
-                max_pos_pct=float(cfg.get("position_pct", 0.24)),
-            )
-            if qty < LOT_SIZE:
-                continue
-            amount = round(qty * price, 2)
-            fee = _calc_fee("BUY", amount)
-            total_cost = round(amount + fee, 2)
-            if cash < total_cost:
-                continue
-
-            cash = round(cash - total_cost, 2)
-            avg_cost = round(total_cost / qty, 4)
-            reason = f"[云端哨兵放量急拉] 涨幅+{q['pct_change']:.2f}%，量比{q['vol_ratio']:.2f}，贴近分时高点"
-            state["positions"].append(
-                {
-                    "symbol": sym,
-                    "name": q["name"],
-                    "total_qty": qty,
-                    "frozen_qty": qty,
-                    "available_qty": 0,
-                    "avg_cost": avg_cost,
-                    "last_price": round(price, 2),
-                    "highest_price": round(price, 2),
-                    "holding_days": 0,
-                    "risk_stage": "正常风控",
-                    "market_value": amount,
-                    "unrealized_pnl": round(amount - total_cost, 2),
-                    "pnl_pct": round(((amount - total_cost) / total_cost) * 100.0, 2),
-                    "strategy_id": "cloud_sentinel_surge",
-                    "strategy_name": "盘中放量急拉",
-                    "stop_loss": sl,
-                    "take_profit": round(price * 1.12, 2),
-                    "buy_date": today_str,
-                    "day_pct": float(q["pct_change"]),
-                }
-            )
-            state["trades"].insert(
-                0,
-                {
-                    "trade_date": today_str,
-                    "timestamp": now_ts,
-                    "symbol": sym,
-                    "name": q["name"],
-                    "side": "BUY",
-                    "quantity": qty,
-                    "price": round(price, 2),
-                    "amount": amount,
-                    "fee": fee,
-                    "realized_pnl": 0.0,
-                    "strategy_id": "cloud_sentinel_surge",
-                    "reason": reason,
-                },
-            )
-            actions.append(f"⚡ 买入 {q['name']}({sym}) {qty}股 @¥{price:.2f}（费¥{fee:.2f}，{reason}）")
-            state_changed = True
+    # ==================== 2. V5.0 禁用盘中无结构盲目追高买入 ====================
+    # 实证表明A股盘中追买+3.2%~+6.8%放量急拉极易在次日遭量化收割，
+    # 因此云端5分钟哨兵专职高频风控（急跌止损/冲高回落锁利/放量急拉逆向派发/打板仓次日必清），
+    # 所有开仓统一由 10:30 / 14:35 的 V5.0 6大逆向微结构策略执行。
 
     # ==================== 3. 刷新总资产 & 仅在有实质变化时写回 JSON（避免无意义刷屏 commit） ====================
     total_mv = 0.0

@@ -36,6 +36,15 @@ from .strategies.registry import (
 
 logger = logging.getLogger(__name__)
 
+# V5.0 原创机制5 · 左侧低吸双段阶梯建仓策略集合（12% 首仓试探 + 回调 -2.5%~-5.5% 缩量自动补 12% 二仓摊薄成本）
+LEFT_SIDE_STRATEGIES = {
+    "rsi_reversion",
+    "wyckoff_spring",
+    "beta_mispricing",
+    "pillar_origin_dip",
+    "quant_dump_exhaust",
+}
+
 # 持久化文件放在仓库根目录 data/paper_state.json，供 GitHub Actions 自动提交 & Streamlit Cloud 读取
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 STATE_FILE = REPO_ROOT / "data" / "paper_state.json"
@@ -292,6 +301,9 @@ def run_daily_auto_session(
         last_price = float(last_row["close"])
         prev_close = float(prev_row["close"])
         ma5 = float(last_row.get("ma5", last_price))
+        rsi6 = float(last_row.get("rsi6", 50.0))
+        bias5 = float(last_row.get("bias5", 0.0))
+        vol_ratio = float(last_row.get("vol_ratio", 1.0))
 
         qty = int(pos["total_qty"])
         frozen = int(pos.get("frozen_qty", 0))
@@ -299,10 +311,17 @@ def run_daily_auto_session(
 
         sell_reason = None
         if (not settle_only) and avail > 0 and not is_limit_down(last_price, prev_close, sym):
-            sell_reason, risk_updates = evaluate_master_exit(pos, close=last_price, ma5=ma5)
+            sell_reason, risk_updates = evaluate_master_exit(
+                pos,
+                close=last_price,
+                ma5=ma5,
+                rsi6=rsi6,
+                bias5=bias5,
+                vol_ratio=vol_ratio,
+            )
             pos.update(risk_updates)
             if not sell_reason:
-                # 仅认原买入策略自身的 SELL 信号（盘中急拉突击单仅认趋势突破/龙头二波的离场信号，绝不被逆势RSI策略错杀）
+                # 仅认原买入策略自身的 SELL 信号（盘中急拉突击单仅认趋势离场，绝不被逆势抄底策略错杀）
                 if pos_strat in ("intraday_surge", "cloud_sentinel_surge"):
                     owner_sig = sell_by_strat.get((sym, "dragon_momentum")) or sell_by_strat.get((sym, "volume_breakout"))
                 else:
@@ -311,7 +330,14 @@ def run_daily_auto_session(
                     sell_reason = f"[{owner_sig.strategy_name}] {owner_sig.reason}"
         else:
             # 闭市仅结算或今日 T+1 冻结时，仍按收盘价更新最高价与风控阶段状态
-            _, risk_updates = evaluate_master_exit(pos, close=last_price, ma5=ma5)
+            _, risk_updates = evaluate_master_exit(
+                pos,
+                close=last_price,
+                ma5=ma5,
+                rsi6=rsi6,
+                bias5=bias5,
+                vol_ratio=vol_ratio,
+            )
             pos.update(risk_updates)
 
         if sell_reason and avail > 0:
@@ -367,7 +393,84 @@ def run_daily_auto_session(
         for p in state["positions"]
     )
     est_equity = cash + est_mv
-    target_budget = est_equity * position_pct
+
+    # 1.5 V5.0 原创机制5 · 左侧双段阶梯补仓：
+    # 对已持有且处于 1/2 首仓（scale_stage == 1）的左侧低吸标的，若回调至成本下方 -2.5%~-5.5% 且缩量（vol_ratio <= 1.15），
+    # 自动补齐 12% 二仓摊薄成本（历史旧持仓无 scale_stage 字段默认视为 2，不会被误补仓）。
+    if not settle_only:
+        for pos in state["positions"]:
+            if int(pos.get("scale_stage", 2)) != 1:
+                continue
+            sym = pos["symbol"]
+            if sym in sold_today:
+                continue
+            df_s, _ = market_data.get_daily_bars(sym, days=30)
+            if df_s.empty:
+                continue
+            last_s = df_s.iloc[-1]
+            prev_s = df_s.iloc[-2] if len(df_s) >= 2 else last_s
+            last_price = float(last_s["close"])
+            prev_close = float(prev_s["close"])
+            vol_ratio_s = float(last_s.get("vol_ratio", 1.0))
+            atr14_s = float(last_s.get("atr14", last_price * 0.025))
+            avg_cost_old = float(pos["avg_cost"])
+            if avg_cost_old <= 0 or is_limit_up(last_price, prev_close, sym) or is_limit_down(last_price, prev_close, sym):
+                continue
+
+            dd_from_cost = last_price / avg_cost_old - 1.0
+            if -0.055 <= dd_from_cost <= -0.025 and vol_ratio_s <= 1.15:
+                sl_s = calc_atr_stop_loss(last_price, atr14_s, fallback_pct=float(cfg["stop_loss_pct"]))
+                add_qty = calc_risk_parity_quantity(
+                    total_equity=est_equity,
+                    available_cash=cash,
+                    entry_price=last_price,
+                    stop_loss=sl_s,
+                    max_position_pct=min(position_pct * 0.5, 0.12),
+                )
+                if add_qty < LOT_SIZE:
+                    continue
+                add_amount = round(add_qty * last_price, 2)
+                add_fee = calc_trade_fee("BUY", add_amount)
+                add_cost = round(add_amount + add_fee, 2)
+                if cash < add_cost:
+                    add_qty = max(0, add_qty - LOT_SIZE)
+                    if add_qty < LOT_SIZE:
+                        continue
+                    add_amount = round(add_qty * last_price, 2)
+                    add_fee = calc_trade_fee("BUY", add_amount)
+                    add_cost = round(add_amount + add_fee, 2)
+
+                old_qty = int(pos["total_qty"])
+                new_qty = old_qty + add_qty
+                new_avg_cost = round((old_qty * avg_cost_old + add_cost) / new_qty, 4)
+                cash = round(cash - add_cost, 2)
+                pos["total_qty"] = new_qty
+                pos["frozen_qty"] = int(pos.get("frozen_qty", 0)) + add_qty
+                pos["avg_cost"] = new_avg_cost
+                pos["scale_stage"] = 2
+                pos["stop_loss"] = calc_atr_stop_loss(new_avg_cost, atr14_s, fallback_pct=float(cfg["stop_loss_pct"]))
+                pos["risk_stage"] = "正常风控(2/2满仓)"
+
+                state["trades"].insert(
+                    0,
+                    {
+                        "trade_date": cur_date,
+                        "timestamp": now_ts,
+                        "symbol": sym,
+                        "name": pos["name"],
+                        "side": "BUY",
+                        "quantity": add_qty,
+                        "price": round(last_price, 2),
+                        "amount": add_amount,
+                        "fee": add_fee,
+                        "realized_pnl": 0.0,
+                        "strategy_id": pos.get("strategy_id", "left_side_scale"),
+                        "reason": f"[左侧二段缩量补仓摊薄成本] 较首仓回撤{dd_from_cost * 100:.1f}%且量比{vol_ratio_s:.2f}x缩量，补齐二仓后均价¥{new_avg_cost:.2f}",
+                    },
+                )
+                actions_log.append(
+                    f"🛡️ [二段补仓] 补买 {pos['name']}({sym}) {add_qty}股 @¥{last_price:.2f}（均价摊薄至¥{new_avg_cost:.2f}）"
+                )
 
     def _rank_key(sig_obj: Any) -> tuple:
         res_info = resonance_map.get(sig_obj.symbol)
@@ -387,8 +490,16 @@ def run_daily_auto_session(
         last_price = float(last_b["close"])
         prev_close = float(prev_b["close"])
         atr14 = float(last_b.get("atr14", last_price * 0.025))
+        bias5_b = float(last_b.get("bias5", 0.0))
         if is_limit_up(last_price, prev_close, sig.symbol):
             continue
+        # V5.0 原创机制4 · 追高避雷针：核心稳健仓严禁在 5日乖离 >= 4.8% 的过热区接飞刀
+        if bias5_b >= 4.8:
+            continue
+
+        is_left_side = sig.strategy_id in LEFT_SIDE_STRATEGIES
+        alloc_pct = min(position_pct, 0.12) if is_left_side else position_pct
+        scale_stage = 1 if is_left_side else 2
 
         smart_sl = calc_atr_stop_loss(last_price, atr14, fallback_pct=float(cfg["stop_loss_pct"]))
         qty = calc_risk_parity_quantity(
@@ -396,7 +507,7 @@ def run_daily_auto_session(
             available_cash=cash,
             entry_price=last_price,
             stop_loss=smart_sl,
-            max_position_pct=position_pct,
+            max_position_pct=alloc_pct,
         )
         if qty < LOT_SIZE:
             continue
@@ -427,7 +538,8 @@ def run_daily_auto_session(
                 "last_price": round(last_price, 2),
                 "highest_price": round(last_price, 2),
                 "holding_days": 0,
-                "risk_stage": "正常风控",
+                "scale_stage": scale_stage,
+                "risk_stage": "正常风控(1/2首仓)" if scale_stage == 1 else "正常风控",
                 "market_value": amount,
                 "unrealized_pnl": round(amount - total_cost, 2),
                 "pnl_pct": round(((amount - total_cost) / total_cost) * 100.0, 2),
@@ -452,11 +564,11 @@ def run_daily_auto_session(
                 "fee": fee,
                 "realized_pnl": 0.0,
                 "strategy_id": sig.strategy_id,
-                "reason": f"[{sig.strategy_name}] {sig.reason}",
+                "reason": f"[{sig.strategy_name}{'(1/2首仓)' if scale_stage == 1 else ''}] {sig.reason}",
             },
         )
         actions_log.append(
-            f"买入 {sig.name}({sig.symbol}) {qty}股 @¥{last_price:.2f}（费¥{fee:.2f}，{sig.strategy_name} 评分{sig.score}）"
+            f"买入 {sig.name}({sig.symbol}) {qty}股 @¥{last_price:.2f}（费¥{fee:.2f}，{sig.strategy_name} 评分{sig.score}{'·1/2首仓' if scale_stage == 1 else ''}）"
         )
         held_symbols.add(sig.symbol)
 
