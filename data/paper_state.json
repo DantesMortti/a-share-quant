@@ -15,13 +15,13 @@
   "account": {
     "initial_cash": 300000.0,
     "cash": 119792.33,
-    "market_value": 178336.0,
-    "total_equity": 298128.33,
-    "total_pnl": -1871.67,
-    "total_return_pct": -0.62,
+    "market_value": 178041.0,
+    "total_equity": 297833.33,
+    "total_pnl": -2166.67,
+    "total_return_pct": -0.72,
     "position_ratio_pct": 59.8,
     "last_run_date": "2026-12-31",
-    "updated_at": "2026-12-31 06:52:12",
+    "updated_at": "2026-12-31 07:16:53",
     "data_mode": "tencent_live",
     "scanned_count": 54
   },
@@ -33,19 +33,19 @@
       "frozen_qty": 0,
       "available_qty": 1600,
       "avg_cost": 43.9242,
-      "last_price": 44.93,
+      "last_price": 44.85,
       "highest_price": 45.38,
       "holding_days": 6,
       "risk_stage": "🛡️已保本",
-      "market_value": 71888.0,
-      "unrealized_pnl": 1609.28,
-      "pnl_pct": 2.29,
+      "market_value": 71760.0,
+      "unrealized_pnl": 1481.28,
+      "pnl_pct": 2.11,
       "strategy_id": "boll_squeeze",
       "strategy_name": "布林缩口变盘突破",
       "stop_loss": 44.28,
       "take_profit": 49.63,
       "buy_date": "2026-12-23",
-      "day_pct": -0.79
+      "day_pct": -0.97
     },
     {
       "symbol": "002594",
@@ -54,19 +54,19 @@
       "frozen_qty": 0,
       "available_qty": 900,
       "avg_cost": 77.9974,
-      "last_price": 78.6,
+      "last_price": 78.59,
       "highest_price": 78.6,
       "holding_days": 1,
       "risk_stage": "正常风控",
-      "market_value": 70740.0,
-      "unrealized_pnl": 542.34,
-      "pnl_pct": 0.77,
+      "market_value": 70731.0,
+      "unrealized_pnl": 533.34,
+      "pnl_pct": 0.76,
       "strategy_id": "cloud_sentinel_surge",
       "strategy_name": "盘中放量急拉",
       "stop_loss": 74.48,
       "take_profit": 87.35,
       "buy_date": "2026-12-30",
-      "day_pct": 0.86
+      "day_pct": 0.85
     },
     {
       "symbol": "002405",
@@ -75,20 +75,20 @@
       "frozen_qty": 7900,
       "available_qty": 0,
       "avg_cost": 4.5204,
-      "last_price": 4.52,
+      "last_price": 4.5,
       "highest_price": 4.52,
       "holding_days": 0,
       "scale_stage": 1,
-      "risk_stage": "正常风控(1/2首仓)",
-      "market_value": 35708.0,
-      "unrealized_pnl": -3.16,
-      "pnl_pct": -0.01,
+      "risk_stage": "正常风控",
+      "market_value": 35550.0,
+      "unrealized_pnl": -161.16,
+      "pnl_pct": -0.45,
       "strategy_id": "rsi_reversion",
       "strategy_name": "RSI超跌均值回归",
       "stop_loss": 4.16,
       "take_profit": 5.36,
       "buy_date": "2026-12-31",
-      "day_pct": 5.36
+      "day_pct": 4.9
     }
   ],
   "trades": [
@@ -546,14 +546,25 @@
     },
     {
       "date": "2026-12-31",
-      "total_equity": 298128.33,
+      "total_equity": 297833.33,
       "cash": 119792.33,
-      "market_value": 178336.0,
-      "return_pct": -0.62,
+      "market_value": 178041.0,
+      "return_pct": -0.72,
       "positions_count": 3
     }
   ],
   "run_logs": [
+    {
+      "date": "2026-12-31",
+      "timestamp": "2026-12-31 07:16:53",
+      "data_mode": "tencent_live",
+      "scanned_stocks": 54,
+      "actions": [
+        "盘后收盘结算完成（15:00已闭市，仅更新收盘净值/策略权重与AI复盘战报，不执行下单）"
+      ],
+      "total_equity": 297833.33,
+      "return_pct": -0.72
+    },
     {
       "date": "2026-12-31",
       "timestamp": "2026-12-31 06:52:12",
@@ -969,17 +980,17 @@
       "strategy_name": "RSI超跌均值回归",
       "action": "BUY",
       "score": 100.0,
-      "price": 4.52,
+      "price": 4.5,
       "date": "2026-12-31",
-      "reason": "RSI超卖(RSI6=27.4/RSI14=31.9)且触及布林下轨(4.56)止跌",
-      "stop_loss": 4.32,
-      "take_profit": 5.36,
+      "reason": "RSI超卖(RSI6=26.3/RSI14=31.4)且触及布林下轨(4.56)止跌",
+      "stop_loss": 4.3,
+      "take_profit": 5.35,
       "suggested_pct": 0.18,
       "metrics": {
-        "rsi6": 27.4,
-        "rsi14": 31.9,
+        "rsi6": 26.3,
+        "rsi14": 31.4,
         "boll_lower": 4.56,
-        "boll_mid": 5.36
+        "boll_mid": 5.35
       }
     },
     {
@@ -989,17 +1000,17 @@
       "strategy_name": "尾盘涨停基因隔夜打板",
       "action": "BUY",
       "score": 100.0,
-      "price": 41.97,
+      "price": 41.98,
       "date": "2026-12-31",
-      "reason": "近10日有+13.0%涨停基因，尾盘放量转阳(+5.03%，IBS=0.89)，次日必清",
-      "stop_loss": 40.29,
-      "take_profit": 44.28,
+      "reason": "近10日有+13.0%涨停基因，尾盘放量转阳(+5.06%，IBS=0.89)，次日必清",
+      "stop_loss": 40.3,
+      "take_profit": 44.29,
       "suggested_pct": 0.25,
       "metrics": {
         "max_pct_10d": 12.95,
         "ibs": 0.89,
-        "vol_ratio": 1.17,
-        "pct_change": 5.03
+        "vol_ratio": 1.21,
+        "pct_change": 5.06
       }
     },
     {
@@ -1008,18 +1019,18 @@
       "strategy_id": "wyckoff_spring",
       "strategy_name": "威科夫弹簧假跌破",
       "action": "BUY",
-      "score": 99.0,
-      "price": 17.87,
+      "score": 98.4,
+      "price": 17.86,
       "date": "2026-12-31",
-      "reason": "盘中刺破15日前低(17.71)扫止损后强势拉回(IBS=0.81)，威科夫弹簧洗盘确认",
+      "reason": "盘中刺破15日前低(17.71)扫止损后强势拉回(IBS=0.78)，威科夫弹簧洗盘确认",
       "stop_loss": 17.51,
-      "take_profit": 19.66,
+      "take_profit": 19.65,
       "suggested_pct": 0.23,
       "metrics": {
         "low15_prev": 17.71,
-        "ibs": 0.81,
-        "vol_ratio": 1.17,
-        "rsi6": 42.6
+        "ibs": 0.78,
+        "vol_ratio": 1.26,
+        "rsi6": 41.5
       }
     },
     {
@@ -1028,18 +1039,38 @@
       "strategy_id": "wyckoff_spring",
       "strategy_name": "威科夫弹簧假跌破",
       "action": "BUY",
-      "score": 97.5,
-      "price": 837.62,
+      "score": 97.6,
+      "price": 837.7,
       "date": "2026-12-31",
       "reason": "盘中刺破15日前低(827.00)扫止损后强势拉回(IBS=0.72)，威科夫弹簧洗盘确认",
       "stop_loss": 814.64,
-      "take_profit": 921.38,
+      "take_profit": 921.47,
       "suggested_pct": 0.23,
       "metrics": {
         "low15_prev": 827.0,
         "ibs": 0.72,
-        "vol_ratio": 0.8,
+        "vol_ratio": 0.85,
         "rsi6": 12.5
+      }
+    },
+    {
+      "symbol": "000066",
+      "name": "中国长城",
+      "strategy_id": "overnight_limit_gene",
+      "strategy_name": "尾盘涨停基因隔夜打板",
+      "action": "BUY",
+      "score": 97.2,
+      "price": 13.86,
+      "date": "2026-12-31",
+      "reason": "尾盘准涨停强攻(+6.78%，IBS=0.96，量比1.55)，搏次日溢价且次日必清",
+      "stop_loss": 13.31,
+      "take_profit": 14.62,
+      "suggested_pct": 0.25,
+      "metrics": {
+        "max_pct_10d": 9.99,
+        "ibs": 0.96,
+        "vol_ratio": 1.55,
+        "pct_change": 6.78
       }
     },
     {
@@ -1058,7 +1089,7 @@
       "metrics": {
         "max_pct_10d": 7.31,
         "ibs": 0.97,
-        "vol_ratio": 1.84,
+        "vol_ratio": 1.94,
         "pct_change": 5.32
       }
     },
@@ -1069,17 +1100,17 @@
       "strategy_name": "量化砸盘衰竭抄底",
       "action": "SELL",
       "score": 84.0,
-      "price": 25.72,
+      "price": 25.7,
       "date": "2026-12-31",
-      "reason": "负乖离已修复转正(Bias5=+0.7% / RSI6=76.3)，超短反抽落袋",
-      "stop_loss": 24.56,
-      "take_profit": 27.91,
+      "reason": "负乖离已修复转正(Bias5=+0.6% / RSI6=75.6)，超短反抽落袋",
+      "stop_loss": 24.54,
+      "take_profit": 27.88,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 0.7,
+        "bias5": 0.63,
         "bias5_prev": 0.53,
-        "pct_change": 0.67,
-        "rsi6": 76.3
+        "pct_change": 0.59,
+        "rsi6": 75.6
       }
     },
     {
@@ -1089,17 +1120,17 @@
       "strategy_name": "量化砸盘衰竭抄底",
       "action": "SELL",
       "score": 84.0,
-      "price": 46.53,
+      "price": 46.58,
       "date": "2026-12-31",
-      "reason": "负乖离已修复转正(Bias5=+4.6% / RSI6=62.7)，超短反抽落袋",
-      "stop_loss": 44.44,
-      "take_profit": 50.49,
+      "reason": "负乖离已修复转正(Bias5=+4.7% / RSI6=63.1)，超短反抽落袋",
+      "stop_loss": 44.48,
+      "take_profit": 50.54,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 4.64,
+        "bias5": 4.73,
         "bias5_prev": 1.52,
-        "pct_change": 4.0,
-        "rsi6": 62.7
+        "pct_change": 4.11,
+        "rsi6": 63.1
       }
     },
     {
@@ -1129,17 +1160,17 @@
       "strategy_name": "量化砸盘衰竭抄底",
       "action": "SELL",
       "score": 84.0,
-      "price": 217.31,
+      "price": 217.35,
       "date": "2026-12-31",
-      "reason": "负乖离已修复转正(Bias5=+1.6% / RSI6=57.2)，超短反抽落袋",
-      "stop_loss": 207.53,
-      "take_profit": 235.78,
+      "reason": "负乖离已修复转正(Bias5=+1.7% / RSI6=57.3)，超短反抽落袋",
+      "stop_loss": 207.57,
+      "take_profit": 235.82,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 1.65,
+        "bias5": 1.66,
         "bias5_prev": -1.25,
-        "pct_change": 2.91,
-        "rsi6": 57.2
+        "pct_change": 2.93,
+        "rsi6": 57.3
       }
     },
     {
@@ -1149,17 +1180,17 @@
       "strategy_name": "量化砸盘衰竭抄底",
       "action": "SELL",
       "score": 84.0,
-      "price": 192.67,
+      "price": 192.2,
       "date": "2026-12-31",
-      "reason": "负乖离已修复转正(Bias5=+4.2% / RSI6=60.9)，超短反抽落袋",
-      "stop_loss": 184.0,
-      "take_profit": 209.05,
+      "reason": "负乖离已修复转正(Bias5=+4.0% / RSI6=60.2)，超短反抽落袋",
+      "stop_loss": 183.55,
+      "take_profit": 208.54,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 4.22,
+        "bias5": 4.02,
         "bias5_prev": 4.18,
-        "pct_change": 1.11,
-        "rsi6": 60.9
+        "pct_change": 0.87,
+        "rsi6": 60.2
       }
     },
     {
@@ -1169,17 +1200,37 @@
       "strategy_name": "量化砸盘衰竭抄底",
       "action": "SELL",
       "score": 84.0,
-      "price": 518.83,
+      "price": 518.6,
       "date": "2026-12-31",
-      "reason": "负乖离已修复转正(Bias5=+3.2% / RSI6=51.8)，超短反抽落袋",
-      "stop_loss": 495.48,
-      "take_profit": 562.93,
+      "reason": "负乖离已修复转正(Bias5=+3.2% / RSI6=51.7)，超短反抽落袋",
+      "stop_loss": 495.26,
+      "take_profit": 562.68,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 3.22,
+        "bias5": 3.18,
         "bias5_prev": 1.24,
-        "pct_change": 2.2,
-        "rsi6": 51.8
+        "pct_change": 2.15,
+        "rsi6": 51.7
+      }
+    },
+    {
+      "symbol": "002050",
+      "name": "三花智控",
+      "strategy_id": "quant_dump_exhaust",
+      "strategy_name": "量化砸盘衰竭抄底",
+      "action": "SELL",
+      "score": 84.0,
+      "price": 34.95,
+      "date": "2026-12-31",
+      "reason": "负乖离已修复转正(Bias5=+1.6% / RSI6=54.2)，超短反抽落袋",
+      "stop_loss": 33.38,
+      "take_profit": 37.92,
+      "suggested_pct": 0.12,
+      "metrics": {
+        "bias5": 1.62,
+        "bias5_prev": -4.22,
+        "pct_change": 5.43,
+        "rsi6": 54.2
       }
     },
     {
@@ -1189,17 +1240,17 @@
       "strategy_name": "量化砸盘衰竭抄底",
       "action": "SELL",
       "score": 84.0,
-      "price": 51.45,
+      "price": 51.23,
       "date": "2026-12-31",
-      "reason": "负乖离已修复转正(Bias5=+3.2% / RSI6=54.8)，超短反抽落袋",
-      "stop_loss": 49.13,
-      "take_profit": 55.82,
+      "reason": "负乖离已修复转正(Bias5=+2.9% / RSI6=53.9)，超短反抽落袋",
+      "stop_loss": 48.92,
+      "take_profit": 55.58,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 3.2,
+        "bias5": 2.85,
         "bias5_prev": -4.32,
-        "pct_change": 6.96,
-        "rsi6": 54.8
+        "pct_change": 6.51,
+        "rsi6": 53.9
       }
     },
     {
@@ -1209,17 +1260,17 @@
       "strategy_name": "量化砸盘衰竭抄底",
       "action": "SELL",
       "score": 84.0,
-      "price": 214.61,
+      "price": 214.77,
       "date": "2026-12-31",
-      "reason": "负乖离已修复转正(Bias5=+2.0% / RSI6=66.2)，超短反抽落袋",
-      "stop_loss": 204.95,
-      "take_profit": 232.85,
+      "reason": "负乖离已修复转正(Bias5=+2.0% / RSI6=66.8)，超短反抽落袋",
+      "stop_loss": 205.11,
+      "take_profit": 233.03,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 1.96,
+        "bias5": 2.02,
         "bias5_prev": 3.35,
-        "pct_change": -0.57,
-        "rsi6": 66.2
+        "pct_change": -0.5,
+        "rsi6": 66.8
       }
     },
     {
@@ -1229,17 +1280,17 @@
       "strategy_name": "量化砸盘衰竭抄底",
       "action": "SELL",
       "score": 84.0,
-      "price": 78.6,
+      "price": 78.59,
       "date": "2026-12-31",
-      "reason": "负乖离已修复转正(Bias5=+3.8% / RSI6=74.6)，超短反抽落袋",
-      "stop_loss": 75.06,
-      "take_profit": 85.28,
+      "reason": "负乖离已修复转正(Bias5=+3.8% / RSI6=74.5)，超短反抽落袋",
+      "stop_loss": 75.05,
+      "take_profit": 85.27,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 3.81,
+        "bias5": 3.8,
         "bias5_prev": 4.12,
-        "pct_change": 0.86,
-        "rsi6": 74.6
+        "pct_change": 0.85,
+        "rsi6": 74.5
       }
     },
     {
@@ -1249,17 +1300,17 @@
       "strategy_name": "量化砸盘衰竭抄底",
       "action": "SELL",
       "score": 84.0,
-      "price": 49.03,
+      "price": 48.94,
       "date": "2026-12-31",
-      "reason": "负乖离已修复转正(Bias5=+4.9% / RSI6=62.7)，超短反抽落袋",
-      "stop_loss": 46.82,
-      "take_profit": 53.2,
+      "reason": "负乖离已修复转正(Bias5=+4.8% / RSI6=62.2)，超短反抽落袋",
+      "stop_loss": 46.74,
+      "take_profit": 53.1,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 4.94,
+        "bias5": 4.79,
         "bias5_prev": -0.17,
-        "pct_change": 5.35,
-        "rsi6": 62.7
+        "pct_change": 5.16,
+        "rsi6": 62.2
       }
     },
     {
@@ -1269,17 +1320,17 @@
       "strategy_name": "量化砸盘衰竭抄底",
       "action": "SELL",
       "score": 84.0,
-      "price": 28.18,
+      "price": 28.19,
       "date": "2026-12-31",
-      "reason": "负乖离已修复转正(Bias5=+3.7% / RSI6=66.4)，超短反抽落袋",
-      "stop_loss": 26.91,
-      "take_profit": 30.58,
+      "reason": "负乖离已修复转正(Bias5=+3.7% / RSI6=66.5)，超短反抽落袋",
+      "stop_loss": 26.92,
+      "take_profit": 30.59,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 3.7,
+        "bias5": 3.73,
         "bias5_prev": -0.21,
-        "pct_change": 4.37,
-        "rsi6": 66.4
+        "pct_change": 4.41,
+        "rsi6": 66.5
       }
     },
     {
@@ -1289,16 +1340,16 @@
       "strategy_name": "量化砸盘衰竭抄底",
       "action": "SELL",
       "score": 84.0,
-      "price": 34.82,
+      "price": 34.83,
       "date": "2026-12-31",
       "reason": "负乖离已修复转正(Bias5=+2.4% / RSI6=76.2)，超短反抽落袋",
-      "stop_loss": 33.25,
-      "take_profit": 37.78,
+      "stop_loss": 33.26,
+      "take_profit": 37.79,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 2.38,
+        "bias5": 2.4,
         "bias5_prev": 1.45,
-        "pct_change": 2.08,
+        "pct_change": 2.11,
         "rsi6": 76.2
       }
     },
@@ -1309,17 +1360,17 @@
       "strategy_name": "量化砸盘衰竭抄底",
       "action": "SELL",
       "score": 84.0,
-      "price": 45.43,
+      "price": 45.46,
       "date": "2026-12-31",
-      "reason": "负乖离已修复转正(Bias5=+3.0% / RSI6=82.1)，超短反抽落袋",
-      "stop_loss": 43.39,
-      "take_profit": 49.29,
+      "reason": "负乖离已修复转正(Bias5=+3.1% / RSI6=82.2)，超短反抽落袋",
+      "stop_loss": 43.41,
+      "take_profit": 49.32,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 3.04,
+        "bias5": 3.1,
         "bias5_prev": 2.19,
-        "pct_change": 2.23,
-        "rsi6": 82.1
+        "pct_change": 2.3,
+        "rsi6": 82.2
       }
     },
     {
@@ -1349,17 +1400,17 @@
       "strategy_name": "量化砸盘衰竭抄底",
       "action": "SELL",
       "score": 84.0,
-      "price": 162.33,
+      "price": 162.49,
       "date": "2026-12-31",
-      "reason": "负乖离已修复转正(Bias5=+3.3% / RSI6=80.8)，超短反抽落袋",
-      "stop_loss": 155.03,
-      "take_profit": 176.13,
+      "reason": "负乖离已修复转正(Bias5=+3.4% / RSI6=81.0)，超短反抽落袋",
+      "stop_loss": 155.18,
+      "take_profit": 176.3,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 3.28,
+        "bias5": 3.36,
         "bias5_prev": 1.04,
-        "pct_change": 2.93,
-        "rsi6": 80.8
+        "pct_change": 3.03,
+        "rsi6": 81.0
       }
     },
     {
@@ -1369,17 +1420,17 @@
       "strategy_name": "量化砸盘衰竭抄底",
       "action": "SELL",
       "score": 84.0,
-      "price": 44.25,
+      "price": 44.34,
       "date": "2026-12-31",
-      "reason": "负乖离已修复转正(Bias5=+1.8% / RSI6=43.9)，超短反抽落袋",
-      "stop_loss": 42.26,
-      "take_profit": 48.01,
+      "reason": "负乖离已修复转正(Bias5=+2.0% / RSI6=45.7)，超短反抽落袋",
+      "stop_loss": 42.34,
+      "take_profit": 48.11,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 1.84,
+        "bias5": 2.01,
         "bias5_prev": 0.95,
-        "pct_change": 1.05,
-        "rsi6": 43.9
+        "pct_change": 1.26,
+        "rsi6": 45.7
       }
     },
     {
@@ -1389,17 +1440,17 @@
       "strategy_name": "量化砸盘衰竭抄底",
       "action": "SELL",
       "score": 84.0,
-      "price": 1571.4,
+      "price": 1568.0,
       "date": "2026-12-31",
-      "reason": "负乖离已修复转正(Bias5=+1.6% / RSI6=80.0)，超短反抽落袋",
-      "stop_loss": 1500.69,
-      "take_profit": 1704.97,
+      "reason": "负乖离已修复转正(Bias5=+1.5% / RSI6=79.0)，超短反抽落袋",
+      "stop_loss": 1497.44,
+      "take_profit": 1701.28,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 1.63,
+        "bias5": 1.46,
         "bias5_prev": 2.0,
-        "pct_change": 0.22,
-        "rsi6": 80.0
+        "pct_change": 0.0,
+        "rsi6": 79.0
       }
     },
     {
@@ -1409,17 +1460,17 @@
       "strategy_name": "量化砸盘衰竭抄底",
       "action": "SELL",
       "score": 84.0,
-      "price": 77.3,
+      "price": 77.31,
       "date": "2026-12-31",
-      "reason": "负乖离已修复转正(Bias5=+1.6% / RSI6=65.4)，超短反抽落袋",
-      "stop_loss": 73.82,
-      "take_profit": 83.87,
+      "reason": "负乖离已修复转正(Bias5=+1.7% / RSI6=65.5)，超短反抽落袋",
+      "stop_loss": 73.83,
+      "take_profit": 83.88,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 1.64,
+        "bias5": 1.65,
         "bias5_prev": 1.37,
-        "pct_change": 0.68,
-        "rsi6": 65.4
+        "pct_change": 0.69,
+        "rsi6": 65.5
       }
     },
     {
@@ -1429,17 +1480,17 @@
       "strategy_name": "量化砸盘衰竭抄底",
       "action": "SELL",
       "score": 84.0,
-      "price": 56.69,
+      "price": 56.66,
       "date": "2026-12-31",
-      "reason": "负乖离已修复转正(Bias5=+1.9% / RSI6=81.7)，超短反抽落袋",
-      "stop_loss": 54.14,
-      "take_profit": 61.51,
+      "reason": "负乖离已修复转正(Bias5=+1.8% / RSI6=81.5)，超短反抽落袋",
+      "stop_loss": 54.11,
+      "take_profit": 61.48,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 1.86,
+        "bias5": 1.82,
         "bias5_prev": 1.89,
-        "pct_change": 0.84,
-        "rsi6": 81.7
+        "pct_change": 0.78,
+        "rsi6": 81.5
       }
     },
     {
@@ -1449,17 +1500,17 @@
       "strategy_name": "量化砸盘衰竭抄底",
       "action": "SELL",
       "score": 84.0,
-      "price": 44.93,
+      "price": 44.85,
       "date": "2026-12-31",
-      "reason": "负乖离已修复转正(Bias5=+0.6% / RSI6=73.6)，超短反抽落袋",
-      "stop_loss": 42.91,
-      "take_profit": 48.75,
+      "reason": "负乖离已修复转正(Bias5=+0.5% / RSI6=71.1)，超短反抽落袋",
+      "stop_loss": 42.83,
+      "take_profit": 48.66,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 0.61,
+        "bias5": 0.47,
         "bias5_prev": 1.94,
-        "pct_change": -0.79,
-        "rsi6": 73.6
+        "pct_change": -0.97,
+        "rsi6": 71.1
       }
     },
     {
@@ -1491,15 +1542,15 @@
       "score": 84.0,
       "price": 1.25,
       "date": "2026-12-31",
-      "reason": "负乖离已修复转正(Bias5=+2.1% / RSI6=64.7)，超短反抽落袋",
+      "reason": "负乖离已修复转正(Bias5=+2.2% / RSI6=65.0)，超短反抽落袋",
       "stop_loss": 1.2,
       "take_profit": 1.36,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 2.13,
+        "bias5": 2.2,
         "bias5_prev": 0.78,
-        "pct_change": 1.7,
-        "rsi6": 64.7
+        "pct_change": 1.78,
+        "rsi6": 65.0
       }
     },
     {
@@ -1511,15 +1562,15 @@
       "score": 84.0,
       "price": 1.31,
       "date": "2026-12-31",
-      "reason": "负乖离已修复转正(Bias5=+2.1% / RSI6=48.7)，超短反抽落袋",
+      "reason": "负乖离已修复转正(Bias5=+2.3% / RSI6=49.4)，超短反抽落袋",
       "stop_loss": 1.25,
       "take_profit": 1.42,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 2.14,
+        "bias5": 2.26,
         "bias5_prev": -0.44,
-        "pct_change": 2.59,
-        "rsi6": 48.7
+        "pct_change": 2.75,
+        "rsi6": 49.4
       }
     },
     {
@@ -1529,17 +1580,17 @@
       "strategy_name": "量化砸盘衰竭抄底",
       "action": "SELL",
       "score": 84.0,
-      "price": 33.18,
+      "price": 33.19,
       "date": "2026-12-31",
-      "reason": "负乖离已修复转正(Bias5=+2.6% / RSI6=49.3)，超短反抽落袋",
-      "stop_loss": 31.69,
-      "take_profit": 36.0,
+      "reason": "负乖离已修复转正(Bias5=+2.6% / RSI6=49.4)，超短反抽落袋",
+      "stop_loss": 31.7,
+      "take_profit": 36.01,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 2.58,
+        "bias5": 2.6,
         "bias5_prev": -3.17,
-        "pct_change": 4.5,
-        "rsi6": 49.3
+        "pct_change": 4.54,
+        "rsi6": 49.4
       }
     },
     {
@@ -1589,17 +1640,17 @@
       "strategy_name": "量化砸盘衰竭抄底",
       "action": "SELL",
       "score": 84.0,
-      "price": 13.79,
+      "price": 13.86,
       "date": "2026-12-31",
-      "reason": "负乖离已修复转正(Bias5=+6.2% / RSI6=61.0)，超短反抽落袋",
-      "stop_loss": 13.17,
-      "take_profit": 14.96,
+      "reason": "负乖离已修复转正(Bias5=+6.6% / RSI6=61.8)，超短反抽落袋",
+      "stop_loss": 13.24,
+      "take_profit": 15.04,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 6.22,
+        "bias5": 6.65,
         "bias5_prev": 1.28,
-        "pct_change": 6.24,
-        "rsi6": 61.0
+        "pct_change": 6.78,
+        "rsi6": 61.8
       }
     },
     {
@@ -1629,16 +1680,16 @@
       "strategy_name": "量化砸盘衰竭抄底",
       "action": "SELL",
       "score": 84.0,
-      "price": 82.5,
+      "price": 82.52,
       "date": "2026-12-31",
       "reason": "负乖离已修复转正(Bias5=+4.0% / RSI6=70.7)，超短反抽落袋",
-      "stop_loss": 78.79,
-      "take_profit": 89.51,
+      "stop_loss": 78.81,
+      "take_profit": 89.53,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 4.01,
+        "bias5": 4.03,
         "bias5_prev": 2.34,
-        "pct_change": 2.74,
+        "pct_change": 2.76,
         "rsi6": 70.7
       }
     },
@@ -1649,17 +1700,17 @@
       "strategy_name": "量化砸盘衰竭抄底",
       "action": "SELL",
       "score": 84.0,
-      "price": 41.97,
+      "price": 41.98,
       "date": "2026-12-31",
-      "reason": "负乖离已修复转正(Bias5=+1.7% / RSI6=48.4)，超短反抽落袋",
-      "stop_loss": 40.08,
-      "take_profit": 45.54,
+      "reason": "负乖离已修复转正(Bias5=+1.7% / RSI6=48.5)，超短反抽落袋",
+      "stop_loss": 40.09,
+      "take_profit": 45.55,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 1.69,
+        "bias5": 1.71,
         "bias5_prev": -4.43,
-        "pct_change": 5.03,
-        "rsi6": 48.4
+        "pct_change": 5.06,
+        "rsi6": 48.5
       }
     },
     {
@@ -1689,17 +1740,17 @@
       "strategy_name": "强股弱市贝塔错杀",
       "action": "SELL",
       "score": 82.0,
-      "price": 25.72,
+      "price": 25.7,
       "date": "2026-12-31",
-      "reason": "错杀已充分修复(RSI6=76.3站上MA5)，果断兑现落袋",
-      "stop_loss": 24.49,
-      "take_profit": 28.03,
+      "reason": "错杀已充分修复(RSI6=75.6站上MA5)，果断兑现落袋",
+      "stop_loss": 24.47,
+      "take_profit": 28.01,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 0.7,
-        "pct_change": 0.67,
-        "vol_ratio": 0.97,
-        "rsi6": 76.3
+        "bias5": 0.63,
+        "pct_change": 0.59,
+        "vol_ratio": 1.05,
+        "rsi6": 75.6
       }
     },
     {
@@ -1709,17 +1760,17 @@
       "strategy_name": "强股弱市贝塔错杀",
       "action": "SELL",
       "score": 82.0,
-      "price": 78.6,
+      "price": 78.59,
       "date": "2026-12-31",
-      "reason": "错杀已充分修复(RSI6=74.6站上MA5)，果断兑现落袋",
-      "stop_loss": 74.83,
-      "take_profit": 85.67,
+      "reason": "错杀已充分修复(RSI6=74.5站上MA5)，果断兑现落袋",
+      "stop_loss": 74.82,
+      "take_profit": 85.66,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 3.81,
-        "pct_change": 0.86,
-        "vol_ratio": 1.21,
-        "rsi6": 74.6
+        "bias5": 3.8,
+        "pct_change": 0.85,
+        "vol_ratio": 1.27,
+        "rsi6": 74.5
       }
     },
     {
@@ -1729,16 +1780,16 @@
       "strategy_name": "强股弱市贝塔错杀",
       "action": "SELL",
       "score": 82.0,
-      "price": 34.82,
+      "price": 34.83,
       "date": "2026-12-31",
       "reason": "错杀已充分修复(RSI6=76.2站上MA5)，果断兑现落袋",
-      "stop_loss": 33.15,
-      "take_profit": 37.95,
+      "stop_loss": 33.16,
+      "take_profit": 37.96,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 2.38,
-        "pct_change": 2.08,
-        "vol_ratio": 0.95,
+        "bias5": 2.4,
+        "pct_change": 2.11,
+        "vol_ratio": 1.0,
         "rsi6": 76.2
       }
     },
@@ -1749,17 +1800,17 @@
       "strategy_name": "强股弱市贝塔错杀",
       "action": "SELL",
       "score": 82.0,
-      "price": 45.43,
+      "price": 45.46,
       "date": "2026-12-31",
-      "reason": "错杀已充分修复(RSI6=82.1站上MA5)，果断兑现落袋",
-      "stop_loss": 43.25,
-      "take_profit": 49.52,
+      "reason": "错杀已充分修复(RSI6=82.2站上MA5)，果断兑现落袋",
+      "stop_loss": 43.28,
+      "take_profit": 49.55,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 3.04,
-        "pct_change": 2.23,
-        "vol_ratio": 1.21,
-        "rsi6": 82.1
+        "bias5": 3.1,
+        "pct_change": 2.3,
+        "vol_ratio": 1.31,
+        "rsi6": 82.2
       }
     },
     {
@@ -1769,17 +1820,17 @@
       "strategy_name": "强股弱市贝塔错杀",
       "action": "SELL",
       "score": 82.0,
-      "price": 162.33,
+      "price": 162.49,
       "date": "2026-12-31",
-      "reason": "错杀已充分修复(RSI6=80.8站上MA5)，果断兑现落袋",
-      "stop_loss": 154.54,
-      "take_profit": 176.94,
+      "reason": "错杀已充分修复(RSI6=81.0站上MA5)，果断兑现落袋",
+      "stop_loss": 154.69,
+      "take_profit": 177.11,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 3.28,
-        "pct_change": 2.93,
-        "vol_ratio": 1.35,
-        "rsi6": 80.8
+        "bias5": 3.36,
+        "pct_change": 3.03,
+        "vol_ratio": 1.43,
+        "rsi6": 81.0
       }
     },
     {
@@ -1789,17 +1840,17 @@
       "strategy_name": "强股弱市贝塔错杀",
       "action": "SELL",
       "score": 82.0,
-      "price": 1571.4,
+      "price": 1568.0,
       "date": "2026-12-31",
-      "reason": "错杀已充分修复(RSI6=80.0站上MA5)，果断兑现落袋",
-      "stop_loss": 1495.97,
-      "take_profit": 1712.83,
+      "reason": "错杀已充分修复(RSI6=79.0站上MA5)，果断兑现落袋",
+      "stop_loss": 1492.74,
+      "take_profit": 1709.12,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 1.63,
-        "pct_change": 0.22,
-        "vol_ratio": 0.97,
-        "rsi6": 80.0
+        "bias5": 1.46,
+        "pct_change": 0.0,
+        "vol_ratio": 1.08,
+        "rsi6": 79.0
       }
     },
     {
@@ -1809,17 +1860,17 @@
       "strategy_name": "强股弱市贝塔错杀",
       "action": "SELL",
       "score": 82.0,
-      "price": 56.69,
+      "price": 56.66,
       "date": "2026-12-31",
-      "reason": "错杀已充分修复(RSI6=81.7站上MA5)，果断兑现落袋",
-      "stop_loss": 53.97,
-      "take_profit": 61.79,
+      "reason": "错杀已充分修复(RSI6=81.5站上MA5)，果断兑现落袋",
+      "stop_loss": 53.94,
+      "take_profit": 61.76,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 1.86,
-        "pct_change": 0.84,
-        "vol_ratio": 1.3,
-        "rsi6": 81.7
+        "bias5": 1.82,
+        "pct_change": 0.78,
+        "vol_ratio": 1.43,
+        "rsi6": 81.5
       }
     },
     {
@@ -1829,16 +1880,16 @@
       "strategy_name": "强股弱市贝塔错杀",
       "action": "SELL",
       "score": 82.0,
-      "price": 82.5,
+      "price": 82.52,
       "date": "2026-12-31",
       "reason": "错杀已充分修复(RSI6=70.7站上MA5)，果断兑现落袋",
-      "stop_loss": 78.54,
-      "take_profit": 89.93,
+      "stop_loss": 78.56,
+      "take_profit": 89.95,
       "suggested_pct": 0.12,
       "metrics": {
-        "bias5": 4.01,
-        "pct_change": 2.74,
-        "vol_ratio": 1.41,
+        "bias5": 4.03,
+        "pct_change": 2.76,
+        "vol_ratio": 1.48,
         "rsi6": 70.7
       }
     },
@@ -1849,16 +1900,16 @@
       "strategy_name": "大阳起涨点主力成本底",
       "action": "SELL",
       "score": 80.0,
-      "price": 25.72,
+      "price": 25.7,
       "date": "2026-12-31",
-      "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=76.3)，主动落袋",
-      "stop_loss": 24.49,
-      "take_profit": 28.29,
+      "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=75.6)，主动落袋",
+      "stop_loss": 24.47,
+      "take_profit": 28.27,
       "suggested_pct": 0.12,
       "metrics": {
         "pillar_open": 0.0,
         "shrink_pct": 100.0,
-        "rsi6": 76.3
+        "rsi6": 75.6
       }
     },
     {
@@ -1887,16 +1938,16 @@
       "strategy_name": "大阳起涨点主力成本底",
       "action": "SELL",
       "score": 80.0,
-      "price": 58.59,
+      "price": 58.5,
       "date": "2026-12-31",
-      "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=56.1)，主动落袋",
-      "stop_loss": 55.78,
-      "take_profit": 64.45,
+      "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=55.3)，主动落袋",
+      "stop_loss": 55.69,
+      "take_profit": 64.35,
       "suggested_pct": 0.12,
       "metrics": {
         "pillar_open": 0.0,
         "shrink_pct": 100.0,
-        "rsi6": 56.1
+        "rsi6": 55.3
       }
     },
     {
@@ -1906,16 +1957,16 @@
       "strategy_name": "大阳起涨点主力成本底",
       "action": "SELL",
       "score": 80.0,
-      "price": 34.89,
+      "price": 34.95,
       "date": "2026-12-31",
-      "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=53.8)，主动落袋",
-      "stop_loss": 33.22,
-      "take_profit": 38.38,
+      "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=54.2)，主动落袋",
+      "stop_loss": 33.27,
+      "take_profit": 38.45,
       "suggested_pct": 0.12,
       "metrics": {
         "pillar_open": 0.0,
         "shrink_pct": 100.0,
-        "rsi6": 53.8
+        "rsi6": 54.2
       }
     },
     {
@@ -1925,16 +1976,16 @@
       "strategy_name": "大阳起涨点主力成本底",
       "action": "SELL",
       "score": 80.0,
-      "price": 51.45,
+      "price": 51.23,
       "date": "2026-12-31",
-      "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=54.8)，主动落袋",
-      "stop_loss": 48.98,
-      "take_profit": 56.6,
+      "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=53.9)，主动落袋",
+      "stop_loss": 48.77,
+      "take_profit": 56.35,
       "suggested_pct": 0.12,
       "metrics": {
         "pillar_open": 0.0,
         "shrink_pct": 100.0,
-        "rsi6": 54.8
+        "rsi6": 53.9
       }
     },
     {
@@ -1944,16 +1995,16 @@
       "strategy_name": "大阳起涨点主力成本底",
       "action": "SELL",
       "score": 80.0,
-      "price": 78.6,
+      "price": 78.59,
       "date": "2026-12-31",
-      "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=74.6)，主动落袋",
-      "stop_loss": 74.83,
-      "take_profit": 86.46,
+      "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=74.5)，主动落袋",
+      "stop_loss": 74.82,
+      "take_profit": 86.45,
       "suggested_pct": 0.12,
       "metrics": {
         "pillar_open": 0.0,
         "shrink_pct": 100.0,
-        "rsi6": 74.6
+        "rsi6": 74.5
       }
     },
     {
@@ -1963,16 +2014,16 @@
       "strategy_name": "大阳起涨点主力成本底",
       "action": "SELL",
       "score": 80.0,
-      "price": 49.03,
+      "price": 48.94,
       "date": "2026-12-31",
-      "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=62.7)，主动落袋",
-      "stop_loss": 46.68,
-      "take_profit": 53.93,
+      "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=62.2)，主动落袋",
+      "stop_loss": 46.59,
+      "take_profit": 53.83,
       "suggested_pct": 0.12,
       "metrics": {
         "pillar_open": 0.0,
         "shrink_pct": 100.0,
-        "rsi6": 62.7
+        "rsi6": 62.2
       }
     },
     {
@@ -1982,16 +2033,16 @@
       "strategy_name": "大阳起涨点主力成本底",
       "action": "SELL",
       "score": 80.0,
-      "price": 28.18,
+      "price": 28.19,
       "date": "2026-12-31",
-      "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=66.4)，主动落袋",
-      "stop_loss": 26.83,
-      "take_profit": 31.0,
+      "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=66.5)，主动落袋",
+      "stop_loss": 26.84,
+      "take_profit": 31.01,
       "suggested_pct": 0.12,
       "metrics": {
         "pillar_open": 0.0,
         "shrink_pct": 100.0,
-        "rsi6": 66.4
+        "rsi6": 66.5
       }
     },
     {
@@ -2001,11 +2052,11 @@
       "strategy_name": "大阳起涨点主力成本底",
       "action": "SELL",
       "score": 80.0,
-      "price": 34.82,
+      "price": 34.83,
       "date": "2026-12-31",
       "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=76.2)，主动落袋",
-      "stop_loss": 33.15,
-      "take_profit": 38.3,
+      "stop_loss": 33.16,
+      "take_profit": 38.31,
       "suggested_pct": 0.12,
       "metrics": {
         "pillar_open": 0.0,
@@ -2020,16 +2071,16 @@
       "strategy_name": "大阳起涨点主力成本底",
       "action": "SELL",
       "score": 80.0,
-      "price": 45.43,
+      "price": 45.46,
       "date": "2026-12-31",
-      "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=82.1)，主动落袋",
-      "stop_loss": 43.25,
-      "take_profit": 49.97,
+      "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=82.2)，主动落袋",
+      "stop_loss": 43.28,
+      "take_profit": 50.01,
       "suggested_pct": 0.12,
       "metrics": {
         "pillar_open": 0.0,
         "shrink_pct": 100.0,
-        "rsi6": 82.1
+        "rsi6": 82.2
       }
     },
     {
@@ -2039,16 +2090,16 @@
       "strategy_name": "大阳起涨点主力成本底",
       "action": "SELL",
       "score": 80.0,
-      "price": 162.33,
+      "price": 162.49,
       "date": "2026-12-31",
-      "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=80.8)，主动落袋",
-      "stop_loss": 154.54,
-      "take_profit": 178.56,
+      "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=81.0)，主动落袋",
+      "stop_loss": 154.69,
+      "take_profit": 178.74,
       "suggested_pct": 0.12,
       "metrics": {
         "pillar_open": 0.0,
         "shrink_pct": 100.0,
-        "rsi6": 80.8
+        "rsi6": 81.0
       }
     },
     {
@@ -2058,16 +2109,16 @@
       "strategy_name": "大阳起涨点主力成本底",
       "action": "SELL",
       "score": 80.0,
-      "price": 1571.4,
+      "price": 1568.0,
       "date": "2026-12-31",
-      "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=80.0)，主动落袋",
-      "stop_loss": 1495.97,
-      "take_profit": 1728.54,
+      "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=79.0)，主动落袋",
+      "stop_loss": 1492.74,
+      "take_profit": 1724.8,
       "suggested_pct": 0.12,
       "metrics": {
         "pillar_open": 0.0,
         "shrink_pct": 100.0,
-        "rsi6": 80.0
+        "rsi6": 79.0
       }
     },
     {
@@ -2077,16 +2128,16 @@
       "strategy_name": "大阳起涨点主力成本底",
       "action": "SELL",
       "score": 80.0,
-      "price": 56.69,
+      "price": 56.66,
       "date": "2026-12-31",
-      "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=81.7)，主动落袋",
-      "stop_loss": 53.97,
-      "take_profit": 62.36,
+      "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=81.5)，主动落袋",
+      "stop_loss": 53.94,
+      "take_profit": 62.33,
       "suggested_pct": 0.12,
       "metrics": {
         "pillar_open": 0.0,
         "shrink_pct": 100.0,
-        "rsi6": 81.7
+        "rsi6": 81.5
       }
     },
     {
@@ -2096,73 +2147,35 @@
       "strategy_name": "大阳起涨点主力成本底",
       "action": "SELL",
       "score": 80.0,
-      "price": 44.93,
+      "price": 44.85,
       "date": "2026-12-31",
-      "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=73.6)，主动落袋",
-      "stop_loss": 42.77,
-      "take_profit": 49.42,
+      "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=71.1)，主动落袋",
+      "stop_loss": 42.7,
+      "take_profit": 49.34,
       "suggested_pct": 0.12,
       "metrics": {
         "pillar_open": 0.0,
         "shrink_pct": 100.0,
-        "rsi6": 73.6
-      }
-    },
-    {
-      "symbol": "515030",
-      "name": "新能源车ETF",
-      "strategy_id": "pillar_origin_dip",
-      "strategy_name": "大阳起涨点主力成本底",
-      "action": "SELL",
-      "score": 80.0,
-      "price": 1.25,
-      "date": "2026-12-31",
-      "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=64.7)，主动落袋",
-      "stop_loss": 1.19,
-      "take_profit": 1.38,
-      "suggested_pct": 0.12,
-      "metrics": {
-        "pillar_open": 0.0,
-        "shrink_pct": 100.0,
-        "rsi6": 64.7
-      }
-    },
-    {
-      "symbol": "000066",
-      "name": "中国长城",
-      "strategy_id": "pillar_origin_dip",
-      "strategy_name": "大阳起涨点主力成本底",
-      "action": "SELL",
-      "score": 80.0,
-      "price": 13.79,
-      "date": "2026-12-31",
-      "reason": "成本底反弹已修复至布林中轨/强势区(RSI6=61.0)，主动落袋",
-      "stop_loss": 13.13,
-      "take_profit": 15.17,
-      "suggested_pct": 0.12,
-      "metrics": {
-        "pillar_open": 0.0,
-        "shrink_pct": 100.0,
-        "rsi6": 61.0
+        "rsi6": 71.1
       }
     }
   ],
   "daily_reviews": [
     {
       "date": "2026-12-31",
-      "generated_at": "2026-12-31 06:52:12",
-      "headline": "2026-12-31 | 高潮一致期 · 去弱留强(80.9分) | 总资产 ¥298,128.33 (-0.62%)",
+      "generated_at": "2026-12-31 07:16:53",
+      "headline": "2026-12-31 | 发酵主升期 · 积极进攻(72.5分) | 总资产 ¥297,833.33 (-0.72%)",
       "summary_metrics": {
-        "total_equity": 298128.33,
-        "total_return_pct": -0.62,
-        "temperature": 80.9,
-        "phase_name": "高潮一致期 · 去弱留强",
+        "total_equity": 297833.33,
+        "total_return_pct": -0.72,
+        "temperature": 72.5,
+        "phase_name": "发酵主升期 · 积极进攻",
         "today_buys": 1,
         "today_sells": 1,
         "today_realized_pnl": -550.1,
         "fused_count": 1
       },
-      "markdown": "### 📋 《A股短线量化每日盘后复盘战报》 · 2026-12-31\n\n#### 一、全市场情绪周期与主线定调\n- **情绪温度**：`80.9 分` · **高潮一致期 · 去弱留强**\n- **盘面广度**：涨停 `77` 家 / 跌停 `3` 家 | 封板率 `82.8%` | 最高连板 `3板` | 昨涨停溢价 `+1.93%`\n- **今日主线板块 Top 5**：信创算力(+6.24%) / 鸿蒙信创(+5.27%) / 机器人(+4.64%) / AI应用(+4.43%) / 通信设备(+4.37%)\n- **周期仓位指令**：建议仓位上限 `70%`（≤4只）— 情绪进入高潮一致区，谨防次日大分歧！持仓启动移动追踪止盈，新开仓只做最强共振核心不追后排杂毛。\n\n#### 二、30万模拟盘账户战绩与持仓体检\n- **总资产**：`¥298,128.33` | **累计总收益**：`-0.62%`（`¥-1,871.67`）\n- **资金分布**：可用现金 `¥119,792.33` | 持仓市值 `¥178,336.00`（仓位 `59.8%`）\n- **招商银行(600036)**：持仓 1600股（持有6天），浮盈 `+2.29%`（¥+1,609.28），状态 `🛡️已保本`，动态止损线 `¥44.28`\n- **比亚迪(002594)**：持仓 900股（持有1天），浮盈 `+0.77%`（¥+542.34），状态 `正常风控`，动态止损线 `¥74.48`\n- **四维图新(002405)**：持仓 7900股（持有0天），浮盈 `-0.01%`（¥-3.16），状态 `正常风控(1/2首仓)`，动态止损线 `¥4.16`\n\n#### 三、今日交割单逐笔归因复盘\n- 今日平仓汇总盈亏：`¥-550.10`（共 1 笔卖出 / 1 笔买入）\n- ⏱️ 腾笼换鸟换股：**科创50ETF(588000)** 53800股 @¥1.31，实现盈亏 `¥-550.10`（[时间止损换股] 持有4日横盘滞涨(-0.77%)，释放资金切主线）\n- 📥 新开仓：**四维图新(002405)** 7900股 @¥4.52（[RSI超跌均值回归(1/2首仓)] RSI超卖(RSI6=27.4/RSI14=31.9)且触及布林下轨(4.56)止跌）\n\n#### 四、策略自适应进化与熔断监控\n- 🔥 **强势加权策略**：无（均衡运行）\n- ⚠️ **降权观察策略**：强股弱市贝塔错杀, 大阳起涨点主力成本底, 量化砸盘衰竭抄底\n- 🧊 **连亏熔断休眠**：尾盘涨停基因隔夜打板\n\n#### 五、明日实战盯盘备选池\n- **万兴科技(300624)** [⭐单策略买点] | 综合分 `100.0` | RPS20 `41.5` | 现价 `¥41.97` / 参考止损 `¥40.29`\n- **四维图新(002405)** [⭐单策略买点] | 综合分 `100.0` | RPS20 `9.4` | 现价 `¥4.52` / 参考止损 `¥4.32`\n- **东方财富(300059)** [⭐单策略买点] | 综合分 `99.0` | RPS20 `50.9` | 现价 `¥17.87` / 参考止损 `¥17.51`"
+      "markdown": "### 📋 《A股短线量化每日盘后复盘战报》 · 2026-12-31\n\n#### 一、全市场情绪周期与主线定调\n- **情绪温度**：`72.5 分` · **发酵主升期 · 积极进攻**\n- **盘面广度**：涨停 `77` 家 / 跌停 `15` 家 | 封板率 `81.1%` | 最高连板 `3板` | 昨涨停溢价 `+2.14%`\n- **今日主线板块 Top 5**：信创算力(+6.78%) / 鸿蒙信创(+5.27%) / 机器人(+4.50%) / AI应用(+4.45%) / 通信设备(+4.41%)\n- **周期仓位指令**：建议仓位上限 `90%`（≤5只）— 连板高度打开、昨涨停正溢价！积极参与【龙头强势二波 / 趋势量价突破 / 多策略共振】主线核心。\n\n#### 二、30万模拟盘账户战绩与持仓体检\n- **总资产**：`¥297,833.33` | **累计总收益**：`-0.72%`（`¥-2,166.67`）\n- **资金分布**：可用现金 `¥119,792.33` | 持仓市值 `¥178,041.00`（仓位 `59.8%`）\n- **招商银行(600036)**：持仓 1600股（持有6天），浮盈 `+2.11%`（¥+1,481.28），状态 `🛡️已保本`，动态止损线 `¥44.28`\n- **比亚迪(002594)**：持仓 900股（持有1天），浮盈 `+0.76%`（¥+533.34），状态 `正常风控`，动态止损线 `¥74.48`\n- **四维图新(002405)**：持仓 7900股（持有0天），浮盈 `-0.45%`（¥-161.16），状态 `正常风控`，动态止损线 `¥4.16`\n\n#### 三、今日交割单逐笔归因复盘\n- 今日平仓汇总盈亏：`¥-550.10`（共 1 笔卖出 / 1 笔买入）\n- ⏱️ 腾笼换鸟换股：**科创50ETF(588000)** 53800股 @¥1.31，实现盈亏 `¥-550.10`（[时间止损换股] 持有4日横盘滞涨(-0.77%)，释放资金切主线）\n- 📥 新开仓：**四维图新(002405)** 7900股 @¥4.52（[RSI超跌均值回归(1/2首仓)] RSI超卖(RSI6=27.4/RSI14=31.9)且触及布林下轨(4.56)止跌）\n\n#### 四、策略自适应进化与熔断监控\n- 🔥 **强势加权策略**：无（均衡运行）\n- ⚠️ **降权观察策略**：强股弱市贝塔错杀, 大阳起涨点主力成本底, 量化砸盘衰竭抄底\n- 🧊 **连亏熔断休眠**：尾盘涨停基因隔夜打板\n\n#### 五、明日实战盯盘备选池\n- **中国长城(000066)** [🚀主线:信创算力 ⚡RPS强(100)] | 综合分 `100.0` | RPS20 `100.0` | 现价 `¥13.86` / 参考止损 `¥13.31`\n- **万兴科技(300624)** [⭐单策略买点] | 综合分 `100.0` | RPS20 `41.5` | 现价 `¥41.98` / 参考止损 `¥40.3`\n- **四维图新(002405)** [⭐单策略买点] | 综合分 `100.0` | RPS20 `9.4` | 现价 `¥4.50` / 参考止损 `¥4.3`"
     },
     {
       "date": "2026-12-30",
@@ -2316,12 +2329,12 @@
       "weight": 0.65,
       "status": "⚠️ 降权观察",
       "is_fused": false,
-      "recent_return_pct": -6.09,
+      "recent_return_pct": -6.17,
       "win_rate_pct": 40.0,
       "profit_factor": 0.59,
       "closed_trades": 30,
       "consec_losses": 0,
-      "note": "近期风格偏弱（近65日-6.09%，盈亏比0.59），自动降权控制回撤"
+      "note": "近期风格偏弱（近65日-6.17%，盈亏比0.59），自动降权控制回撤"
     },
     "pillar_origin_dip": {
       "strategy_id": "pillar_origin_dip",
@@ -2329,12 +2342,12 @@
       "weight": 0.65,
       "status": "⚠️ 降权观察",
       "is_fused": false,
-      "recent_return_pct": -8.97,
+      "recent_return_pct": -8.96,
       "win_rate_pct": 48.9,
       "profit_factor": 0.59,
       "closed_trades": 45,
       "consec_losses": 0,
-      "note": "近期风格偏弱（近65日-8.97%，盈亏比0.59），自动降权控制回撤"
+      "note": "近期风格偏弱（近65日-8.96%，盈亏比0.59），自动降权控制回撤"
     },
     "quant_dump_exhaust": {
       "strategy_id": "quant_dump_exhaust",
@@ -2342,12 +2355,12 @@
       "weight": 0.65,
       "status": "⚠️ 降权观察",
       "is_fused": false,
-      "recent_return_pct": -5.01,
+      "recent_return_pct": -4.98,
       "win_rate_pct": 45.9,
       "profit_factor": 0.69,
       "closed_trades": 37,
       "consec_losses": 0,
-      "note": "近期风格偏弱（近65日-5.01%，盈亏比0.69），自动降权控制回撤"
+      "note": "近期风格偏弱（近65日-4.98%，盈亏比0.69），自动降权控制回撤"
     },
     "rsi_reversion": {
       "strategy_id": "rsi_reversion",
@@ -2355,12 +2368,12 @@
       "weight": 1.0,
       "status": "✅ 正常运行",
       "is_fused": false,
-      "recent_return_pct": 6.31,
+      "recent_return_pct": 6.33,
       "win_rate_pct": 48.8,
       "profit_factor": 1.24,
       "closed_trades": 43,
       "consec_losses": 3,
-      "note": "表现稳健（近65日+6.31%，胜率48.8%），按标准权重运行"
+      "note": "表现稳健（近65日+6.33%，胜率48.8%），按标准权重运行"
     },
     "wyckoff_spring": {
       "strategy_id": "wyckoff_spring",
@@ -2368,12 +2381,12 @@
       "weight": 1.0,
       "status": "✅ 正常运行",
       "is_fused": false,
-      "recent_return_pct": -0.47,
+      "recent_return_pct": -0.46,
       "win_rate_pct": 46.2,
       "profit_factor": 1.0,
       "closed_trades": 39,
       "consec_losses": 0,
-      "note": "表现稳健（近65日-0.47%，胜率46.2%），按标准权重运行"
+      "note": "表现稳健（近65日-0.46%，胜率46.2%），按标准权重运行"
     },
     "overnight_limit_gene": {
       "strategy_id": "overnight_limit_gene",
@@ -2381,30 +2394,30 @@
       "weight": 0.0,
       "status": "🧊 熔断休眠",
       "is_fused": true,
-      "recent_return_pct": -10.14,
+      "recent_return_pct": -10.17,
       "win_rate_pct": 37.0,
       "profit_factor": 0.45,
       "closed_trades": 46,
       "consec_losses": 5,
-      "note": "触发连亏熔断（连续亏损5笔且近65日收益-10.14%），自动暂停开仓"
+      "note": "触发连亏熔断（连续亏损5笔且近65日收益-10.17%），自动暂停开仓"
     }
   },
   "sentiment": {
     "trade_date": "2026-12-31",
     "source": "akshare_full_market",
-    "temperature": 80.9,
-    "phase_id": "climax",
-    "phase_name": "高潮一致期 · 去弱留强",
+    "temperature": 72.5,
+    "phase_id": "main_wave",
+    "phase_name": "发酵主升期 · 积极进攻",
     "limit_up_count": 77,
-    "limit_down_count": 3,
-    "broken_count": 16,
-    "seal_rate_pct": 82.8,
+    "limit_down_count": 15,
+    "broken_count": 18,
+    "seal_rate_pct": 81.1,
     "max_board": 3,
-    "prev_zt_premium_pct": 1.93,
+    "prev_zt_premium_pct": 2.14,
     "hot_sectors": [
       {
         "name": "信创算力",
-        "pct_change": 6.24,
+        "pct_change": 6.78,
         "leader": "中国长城"
       },
       {
@@ -2414,17 +2427,17 @@
       },
       {
         "name": "机器人",
-        "pct_change": 4.64,
+        "pct_change": 4.5,
         "leader": "汇川技术"
       },
       {
         "name": "AI应用",
-        "pct_change": 4.43,
+        "pct_change": 4.45,
         "leader": "蓝色光标"
       },
       {
         "name": "通信设备",
-        "pct_change": 4.37,
+        "pct_change": 4.41,
         "leader": "中兴通讯"
       }
     ],
@@ -2433,16 +2446,41 @@
       "鸿蒙信创",
       "机器人"
     ],
-    "suggested_max_positions": 4,
-    "suggested_position_cap_pct": 70,
-    "advice": "情绪进入高潮一致区，谨防次日大分歧！持仓启动移动追踪止盈，新开仓只做最强共振核心不追后排杂毛。"
+    "suggested_max_positions": 5,
+    "suggested_position_cap_pct": 90,
+    "advice": "连板高度打开、昨涨停正溢价！积极参与【龙头强势二波 / 趋势量价突破 / 多策略共振】主线核心。"
   },
   "resonance_opportunities": [
+    {
+      "symbol": "000066",
+      "name": "中国长城",
+      "sector": "信创算力",
+      "price": 13.86,
+      "date": "2026-12-31",
+      "resonance_count": 1,
+      "is_resonance": false,
+      "in_hot_sector": true,
+      "is_down_day_alpha": false,
+      "rps20": 100.0,
+      "rps50": 96.2,
+      "ret20_pct": 7.61,
+      "tags": "🚀主线:信创算力 ⚡RPS强(100)",
+      "composite_score": 100.0,
+      "strategies": [
+        "尾盘涨停基因隔夜打板"
+      ],
+      "primary_strategy_id": "overnight_limit_gene",
+      "primary_strategy_name": "尾盘涨停基因隔夜打板",
+      "reason": "[尾盘涨停基因隔夜打板]尾盘准涨停强攻(+6.78%，IBS=0.96，量比1.55)，搏次日溢价且次日必清",
+      "stop_loss": 13.31,
+      "take_profit": 14.62,
+      "sell_warnings": 3
+    },
     {
       "symbol": "300624",
       "name": "万兴科技",
       "sector": "AI应用",
-      "price": 41.97,
+      "price": 41.98,
       "date": "2026-12-31",
       "resonance_count": 1,
       "is_resonance": false,
@@ -2450,7 +2488,7 @@
       "is_down_day_alpha": false,
       "rps20": 41.5,
       "rps50": 18.9,
-      "ret20_pct": -5.79,
+      "ret20_pct": -5.77,
       "tags": "⭐单策略买点",
       "composite_score": 100.0,
       "strategies": [
@@ -2458,16 +2496,16 @@
       ],
       "primary_strategy_id": "overnight_limit_gene",
       "primary_strategy_name": "尾盘涨停基因隔夜打板",
-      "reason": "[尾盘涨停基因隔夜打板]近10日有+13.0%涨停基因，尾盘放量转阳(+5.03%，IBS=0.89)，次日必清",
-      "stop_loss": 40.29,
-      "take_profit": 44.28,
+      "reason": "[尾盘涨停基因隔夜打板]近10日有+13.0%涨停基因，尾盘放量转阳(+5.06%，IBS=0.89)，次日必清",
+      "stop_loss": 40.3,
+      "take_profit": 44.29,
       "sell_warnings": 1
     },
     {
       "symbol": "002405",
       "name": "四维图新",
       "sector": "智能汽车",
-      "price": 4.52,
+      "price": 4.5,
       "date": "2026-12-31",
       "resonance_count": 1,
       "is_resonance": false,
@@ -2475,7 +2513,7 @@
       "is_down_day_alpha": false,
       "rps20": 9.4,
       "rps50": 9.4,
-      "ret20_pct": -20.98,
+      "ret20_pct": -21.33,
       "tags": "⭐单策略买点",
       "composite_score": 100.0,
       "strategies": [
@@ -2483,16 +2521,16 @@
       ],
       "primary_strategy_id": "rsi_reversion",
       "primary_strategy_name": "RSI超跌均值回归",
-      "reason": "[RSI超跌均值回归]RSI超卖(RSI6=27.4/RSI14=31.9)且触及布林下轨(4.56)止跌",
-      "stop_loss": 4.32,
-      "take_profit": 5.36,
+      "reason": "[RSI超跌均值回归]RSI超卖(RSI6=26.3/RSI14=31.4)且触及布林下轨(4.56)止跌",
+      "stop_loss": 4.3,
+      "take_profit": 5.35,
       "sell_warnings": 0
     },
     {
       "symbol": "300059",
       "name": "东方财富",
       "sector": "互联网金融",
-      "price": 17.87,
+      "price": 17.86,
       "date": "2026-12-31",
       "resonance_count": 1,
       "is_resonance": false,
@@ -2500,24 +2538,24 @@
       "is_down_day_alpha": false,
       "rps20": 50.9,
       "rps50": 60.4,
-      "ret20_pct": -3.09,
+      "ret20_pct": -3.15,
       "tags": "⭐单策略买点",
-      "composite_score": 99.0,
+      "composite_score": 98.4,
       "strategies": [
         "威科夫弹簧假跌破"
       ],
       "primary_strategy_id": "wyckoff_spring",
       "primary_strategy_name": "威科夫弹簧假跌破",
-      "reason": "[威科夫弹簧假跌破]盘中刺破15日前低(17.71)扫止损后强势拉回(IBS=0.81)，威科夫弹簧洗盘确认",
+      "reason": "[威科夫弹簧假跌破]盘中刺破15日前低(17.71)扫止损后强势拉回(IBS=0.78)，威科夫弹簧洗盘确认",
       "stop_loss": 17.51,
-      "take_profit": 19.66,
+      "take_profit": 19.65,
       "sell_warnings": 0
     },
     {
       "symbol": "688256",
       "name": "寒武纪",
       "sector": "半导体",
-      "price": 837.62,
+      "price": 837.7,
       "date": "2026-12-31",
       "resonance_count": 1,
       "is_resonance": false,
@@ -2525,9 +2563,9 @@
       "is_down_day_alpha": false,
       "rps20": 11.3,
       "rps50": 37.7,
-      "ret20_pct": -19.14,
+      "ret20_pct": -19.13,
       "tags": "⭐单策略买点",
-      "composite_score": 97.5,
+      "composite_score": 97.6,
       "strategies": [
         "威科夫弹簧假跌破"
       ],
@@ -2535,7 +2573,7 @@
       "primary_strategy_name": "威科夫弹簧假跌破",
       "reason": "[威科夫弹簧假跌破]盘中刺破15日前低(827.00)扫止损后强势拉回(IBS=0.72)，威科夫弹簧洗盘确认",
       "stop_loss": 814.64,
-      "take_profit": 921.38,
+      "take_profit": 921.47,
       "sell_warnings": 0
     },
     {
@@ -2549,7 +2587,7 @@
       "in_hot_sector": false,
       "is_down_day_alpha": false,
       "rps20": 73.6,
-      "rps50": 62.3,
+      "rps50": 64.2,
       "ret20_pct": 0.52,
       "tags": "⭐单策略买点",
       "composite_score": 96.6,
